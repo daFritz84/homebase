@@ -12,13 +12,6 @@
   "annotations": { "list": [] },
   "panels": [
     {
-      "type": "text",
-      "title": "Navigation",
-      "id": 900,
-      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
-      "options": { "mode": "markdown", "content": "**[Portal](https://grafana.sseifried.link/public-dashboards/9353e75c75d643b6aa1aeca0b1bd4e3f)  ·  [Overview](https://grafana.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40)  ·  [Network](https://grafana.sseifried.link/public-dashboards/fc6bb6b083c04cf4bbc3bd8aa166cedc)**" }
-    },
-    {
       "type": "stat",
       "title": "Scrape targets up",
       "id": 1,
@@ -141,6 +134,13 @@
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
       "fieldConfig": { "defaults": { "unit": "bytes", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 700000000000 }, { "color": "red", "value": 850000000000 } ] } }, "overrides": [] },
       "targets": [ { "refId": "A", "expr": "nextcloud_quota_used_bytes" } ]
+    },
+    {
+      "type": "text",
+      "title": "Navigation",
+      "id": 900,
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": { "mode": "markdown", "content": "**[Portal](https://grafana.sseifried.link/public-dashboards/9353e75c75d643b6aa1aeca0b1bd4e3f)  ·  [Overview](https://grafana.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40)  ·  [Network](https://grafana.sseifried.link/public-dashboards/fc6bb6b083c04cf4bbc3bd8aa166cedc)**" }
     }
   ]
 }
