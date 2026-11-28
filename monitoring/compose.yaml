@@ -167,9 +167,10 @@ services:
       # Read-only public frontend (user decision 2026-11-28): per-dashboard share links
       # /public-dashboards/<token>, no login, LAN/VPN-only (split DNS; grafana. stays out
       # of the tunnel). Tokens are UUIDs (Grafana 13 enforces uuid access tokens; custom
-      # slugs removed) — capability URLs, not secrets; the git-provisioned portal dashboard
-      # links them. Entries live in the sqlite DB (backup-grafana-data.sh); recreating an
-      # entry mints a new UUID -> update portal.json.
+      # slugs removed) — capability URLs, not secrets; the dashboards' nav bars and the
+      # Homepage Dashboards card link them. Entries live in the sqlite DB
+      # (backup-grafana-data.sh); recreating an entry mints a new UUID -> update the
+      # nav bars in both dashboards + the Homepage card href.
       GF_DASHBOARDS_PUBLIC_DASHBOARDS_ENABLED: "true"
       # OIDC-only login (user decision 2026-11-19): hide the email/password form,
       # Authelia is the only login. Break-glass: flip to "false" +

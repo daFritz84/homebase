@@ -1462,7 +1462,7 @@ the UI auto-generates, Share → Public dashboard). The two current tokens are
 hardcoded in both dashboards' nav bars — **not secrets** (capability URLs, LAN/VPN-only:
 split DNS, `dig +short grafana.sseifried.link @1.1.1.1` → no answer; grafana.
 stays out of the tunnel). **Recreating a public entry mints a new UUID ⇒ update
-the nav links in both dashboards.** In public views the **panels array order is
+the nav links in both dashboards **and the Homepage Dashboards card href.** In public views the **panels array order is
 row membership**: panels after a `row` panel render inside that row group —
 which is why the nav (array-last, required for the query pipeline) landed
 inside the Backups row. The Backups row is therefore a **text header** (id
