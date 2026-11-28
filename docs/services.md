@@ -1443,16 +1443,20 @@ per-dashboard **login-free read-only share links**
 stays **disabled** — the main instance remains Authelia-OIDC-only; the public
 route needs no Caddy/Authelia change (the grafana route has no forward_auth
 wall). Published: Homebase Overview, Homebase Network, and the git-provisioned
-**portal** dashboard `homebase-portal` (`grafana/dashboards/portal.json`, link
-panels to the public URLs incl. `?kiosk` TV variants) — the household entry URL
-is the portal's public link. Access tokens are **UUIDs** (Grafana 13 enforces
-`uuid.Parse`-valid tokens — custom slugs were removed from UI and API; the UI
-auto-generates, Share → Public dashboard). The three current tokens are
+**portal** dashboard `homebase-portal` (`grafana/dashboards/portal.json`,
+**text panels** with markdown links to the public URLs incl. `?kiosk` TV
+variants — link panels render an error badge in public views) — the household
+entry URL is the portal's public link. Access tokens are **UUIDs** (Grafana 13
+enforces `uuid.Parse`-valid tokens — custom slugs were removed from UI and API;
+the UI auto-generates, Share → Public dashboard). The three current tokens are
 hardcoded in `portal.json` — **not secrets** (capability URLs, LAN/VPN-only:
 split DNS, `dig +short grafana.sseifried.link @1.1.1.1` → no answer; grafana.
 stays out of the tunnel). **Recreating a public entry mints a new UUID ⇒ update
-`portal.json`.** REST API (camelCase DTO — `accessToken`/`isEnabled`/
-`timeSelectionEnabled`/`share:"public"`): create `POST
+`portal.json`.** `timeSelectionEnabled` must stay **false** (v13.3.1 bug: with
+time selection on, the browser's epoch-millis range is rejected by the public
+query validation — every panel 400s `invalidTimeRange` → "No data"; the
+dashboard's own time default applies). REST API (camelCase DTO — `accessToken`/
+`isEnabled`/`timeSelectionEnabled`/`share:"public"`): create `POST
 /api/dashboards/uid/<uid>/public-dashboards`, update `PATCH
 .../public-dashboards/<entryUid>`, delete `DELETE .../<entryUid>`; the
 anonymous data route is `GET /api/public/dashboards/<token>/` (v13; the old
