@@ -1446,7 +1446,11 @@ wall). Published: Homebase Overview, Homebase Network, and the git-provisioned
 **portal** dashboard `homebase-portal` (`grafana/dashboards/portal.json`,
 **text panels** with markdown links to the public URLs incl. `?kiosk` TV
 variants — link panels render an error badge in public views) — the household
-entry URL is the portal's public link. Access tokens are **UUIDs** (Grafana 13
+entry URL is the portal's public link. The nav bar (text panel, id 900,
+`gridPos y=0`) must be **last in the `panels` array**: a text panel preceding
+data panels in array order kills every data-panel query in public views (No
+data, no request reaches the server; gridPos — not array order — drives
+layout). Access tokens are **UUIDs** (Grafana 13
 enforces `uuid.Parse`-valid tokens — custom slugs were removed from UI and API;
 the UI auto-generates, Share → Public dashboard). The three current tokens are
 hardcoded in `portal.json` — **not secrets** (capability URLs, LAN/VPN-only:
