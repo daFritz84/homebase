@@ -1459,7 +1459,13 @@ the UI auto-generates, Share → Public dashboard). The two current tokens are
 hardcoded in both dashboards' nav bars — **not secrets** (capability URLs, LAN/VPN-only:
 split DNS, `dig +short grafana.sseifried.link @1.1.1.1` → no answer; grafana.
 stays out of the tunnel). **Recreating a public entry mints a new UUID ⇒ update
-the nav links in both dashboards.** `timeSelectionEnabled` must stay **false** (v13.3.1 bug: with
+the nav links in both dashboards.** In public views the **panels array order is
+row membership**: panels after a `row` panel render inside that row group —
+which is why the nav (array-last, required for the query pipeline) landed
+inside the Backups row. The Backups row is therefore a **text header** (id
+901, `gridPos y=23`) and all text panels (header, nav) sit **after every data
+panel** in the array (a text panel preceding data panels kills their queries).
+`timeSelectionEnabled` must stay **false** (v13.3.1 bug: with
 time selection on, the browser's epoch-millis range is rejected by the public
 query validation — every panel 400s `invalidTimeRange` → "No data"; the
 dashboard's own time default applies). REST API (camelCase DTO — `accessToken`/

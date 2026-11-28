@@ -78,14 +78,6 @@
       "targets": [ { "refId": "A", "expr": "podman_container_mem_percent", "legendFormat": "{{name}}" } ]
     },
     {
-      "type": "row",
-      "title": "Backups (offsite restic -> Storage Share)",
-      "id": 8,
-      "collapsed": false,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 23 },
-      "panels": []
-    },
-    {
       "type": "stat",
       "title": "Newest archive age",
       "id": 9,
@@ -134,6 +126,12 @@
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
       "fieldConfig": { "defaults": { "unit": "bytes", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 700000000000 }, { "color": "red", "value": 850000000000 } ] } }, "overrides": [] },
       "targets": [ { "refId": "A", "expr": "nextcloud_quota_used_bytes" } ]
+    },
+    {
+      "type": "text",
+      "id": 901,
+      "gridPos": { "h": 2, "w": 24, "x": 0, "y": 23 },
+      "options": { "mode": "markdown", "content": "## Backups (offsite restic -> Storage Share)" }
     },
     {
       "type": "text",
