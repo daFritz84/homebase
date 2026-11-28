@@ -1442,16 +1442,22 @@ per-dashboard **login-free read-only share links**
 `https://grafana.sseifried.link/public-dashboards/<token>`. Anonymous access
 stays **disabled** — the main instance remains Authelia-OIDC-only; the public
 route needs no Caddy/Authelia change (the grafana route has no forward_auth
-wall). Published: `homebaseoverview`, `homebasenetwork`, and the git-provisioned
+wall). Published: Homebase Overview, Homebase Network, and the git-provisioned
 **portal** dashboard `homebase-portal` (`grafana/dashboards/portal.json`, link
-panels to the public URLs incl. `?kiosk` TV variants) as `homebaseportal` — the
-entry URL for household users. Tokens are **readable slugs, not secrets**
-(capability URLs, LAN/VPN-only: split DNS, `dig +short grafana.sseifried.link
-@1.1.1.1` → no answer). Created via the UI (Dashboard settings → Public: custom
-token, time range on, **JSON model exposure OFF**, dashboard-settings display
-OFF); the public-dashboards REST API (`POST
-/api/dashboards/uid/<uid>/public-dashboards`) is the rotation/automation path.
-The entries (tokens + settings) live in the **sqlite DB**, not git — covered by
+panels to the public URLs incl. `?kiosk` TV variants) — the household entry URL
+is the portal's public link. Access tokens are **UUIDs** (Grafana 13 enforces
+`uuid.Parse`-valid tokens — custom slugs were removed from UI and API; the UI
+auto-generates, Share → Public dashboard). The three current tokens are
+hardcoded in `portal.json` — **not secrets** (capability URLs, LAN/VPN-only:
+split DNS, `dig +short grafana.sseifried.link @1.1.1.1` → no answer; grafana.
+stays out of the tunnel). **Recreating a public entry mints a new UUID ⇒ update
+`portal.json`.** REST API (camelCase DTO — `accessToken`/`isEnabled`/
+`timeSelectionEnabled`/`share:"public"`): create `POST
+/api/dashboards/uid/<uid>/public-dashboards`, update `PATCH
+.../public-dashboards/<entryUid>`, delete `DELETE .../<entryUid>`; the
+anonymous data route is `GET /api/public/dashboards/<token>/` (v13; the old
+`/api/dashboards/public-dashboards/<token>` is gone). The entries (tokens +
+settings) live in the **sqlite DB**, not git — covered by
 `backup-grafana-data.sh`; run it after (re-)creating them.
 
 **Healthchecks:** grafana (Alpine `wget`) / alertmanager + blackbox (busybox)
