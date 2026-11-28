@@ -1442,21 +1442,22 @@ per-dashboard **login-free read-only share links**
 `https://grafana.sseifried.link/public-dashboards/<token>`. Anonymous access
 stays **disabled** — the main instance remains Authelia-OIDC-only; the public
 route needs no Caddy/Authelia change (the grafana route has no forward_auth
-wall). Published: Homebase Overview, Homebase Network, and the git-provisioned
-**portal** dashboard `homebase-portal` (`grafana/dashboards/portal.json`,
-**text panels** with markdown links to the public URLs incl. `?kiosk` TV
-variants — link panels render an error badge in public views) — the household
-entry URL is the portal's public link. The nav bar (text panel, id 900,
-`gridPos y=0`) must be **last in the `panels` array**: a text panel preceding
+wall). Published: **Homebase Overview** (the household entry URL) and Homebase
+Network. Each carries a **nav bar** (text panel, id 900, `gridPos y=0`,
+markdown links: Overview · Network · Overview on TV · Network on TV —
+`?kiosk` = chrome-less for a TV; link panels render an error badge in public
+views, text panels work; the portal dashboard was retired 2026-11-28 — with
+the nav bar on every dashboard it was a redundant hop). The nav bar must be
+**last in the `panels` array**: a text panel preceding
 data panels in array order kills every data-panel query in public views (No
 data, no request reaches the server; gridPos — not array order — drives
 layout). Access tokens are **UUIDs** (Grafana 13
 enforces `uuid.Parse`-valid tokens — custom slugs were removed from UI and API;
-the UI auto-generates, Share → Public dashboard). The three current tokens are
-hardcoded in `portal.json` — **not secrets** (capability URLs, LAN/VPN-only:
+the UI auto-generates, Share → Public dashboard). The two current tokens are
+hardcoded in both dashboards' nav bars — **not secrets** (capability URLs, LAN/VPN-only:
 split DNS, `dig +short grafana.sseifried.link @1.1.1.1` → no answer; grafana.
 stays out of the tunnel). **Recreating a public entry mints a new UUID ⇒ update
-`portal.json`.** `timeSelectionEnabled` must stay **false** (v13.3.1 bug: with
+the nav links in both dashboards.** `timeSelectionEnabled` must stay **false** (v13.3.1 bug: with
 time selection on, the browser's epoch-millis range is rejected by the public
 query validation — every panel 400s `invalidTimeRange` → "No data"; the
 dashboard's own time default applies). REST API (camelCase DTO — `accessToken`/
