@@ -1443,11 +1443,13 @@ per-dashboard **login-free read-only share links**
 stays **disabled** — the main instance remains Authelia-OIDC-only; the public
 route needs no Caddy/Authelia change (the grafana route has no forward_auth
 wall). Published: **Homebase Overview** (the household entry URL) and Homebase
-Network. Each carries a **nav bar** (text panel, id 900, `gridPos y=0`,
-markdown links: Overview · Network · Overview on TV · Network on TV —
-`?kiosk` = chrome-less for a TV; link panels render an error badge in public
-views, text panels work; the portal dashboard was retired 2026-11-28 — with
-the nav bar on every dashboard it was a redundant hop). The nav bar must be
+Network. Each carries a **nav bar** (title-less text panel, id 900,
+`gridPos y=0`, markdown links: Overview · Network — append `?kiosk` to any
+public URL for a chrome-less TV view; link panels render an error badge in
+public views, text panels work; a panel **title** renders as a header strip of
+inconsistent height, so the nav panel stays title-less; the portal dashboard
+was retired 2026-11-28 — with the nav bar on every dashboard it was a
+redundant hop). The nav bar must be
 **last in the `panels` array**: a text panel preceding
 data panels in array order kills every data-panel query in public views (No
 data, no request reaches the server; gridPos — not array order — drives
