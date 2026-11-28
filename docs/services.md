@@ -1444,10 +1444,11 @@ stays **disabled** — the main instance remains Authelia-OIDC-only; the public
 route needs no Caddy/Authelia change (the grafana route has no forward_auth
 wall). Published: **Homebase Overview** (the household entry URL) and Homebase
 Network. Each carries a **nav bar** (title-less text panel, id 900,
-`gridPos y=0`, markdown links: Overview · Network · Homepage (Homepage is
-**not** anonymous — it 307s to its own `/auth/signin`; the link is for
-household members with an Authelia account, SSO) — append `?kiosk` to any
-public URL for a chrome-less TV view; link panels render an error badge in
+`gridPos y=0`, markdown links: Overview · Network — append `?kiosk` to any
+public URL for a chrome-less TV view. The **Homepage** `services.yaml`
+**Dashboards** card links the public entry URL (direction: Homepage → public
+dashboards; the nav bars do **not** link back — Homepage is not anonymous, it
+307s to its own `/auth/signin`); link panels render an error badge in
 public views, text panels work; a panel **title** renders as a header strip of
 inconsistent height, so the nav panel stays title-less; the portal dashboard
 was retired 2026-11-28 — with the nav bar on every dashboard it was a

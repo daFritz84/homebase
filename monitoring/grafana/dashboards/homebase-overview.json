@@ -137,7 +137,7 @@
       "type": "text",
       "id": 900,
       "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
-      "options": { "mode": "markdown", "content": "## [Overview](https://grafana.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40)  ·  [Network](https://grafana.sseifried.link/public-dashboards/fc6bb6b083c04cf4bbc3bd8aa166cedc)  ·  [Homepage](https://homepage.sseifried.link)" }
+      "options": { "mode": "markdown", "content": "## [Overview](https://grafana.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40)  ·  [Network](https://grafana.sseifried.link/public-dashboards/fc6bb6b083c04cf4bbc3bd8aa166cedc)" }
     }
   ]
 }
