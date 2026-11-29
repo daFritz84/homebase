@@ -1,0 +1,10 @@
+[Unit]
+Description=Prune orphaned podman healthcheck units every 2m
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=2m
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
