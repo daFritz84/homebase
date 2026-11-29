@@ -377,7 +377,13 @@ so they must be in place BEFORE it starts, not under a running process):
 stop the service, recreate `.env.secret` from Bitwarden
 (`./provision-authelia-secrets.sh` — the storage encryption key that
 decrypts the factors DB is NOT in the archive), `podman-compose up -d
-openldap` (creates fresh volumes), load the archived LDIF with `ldapadd`,
+openldap` (creates fresh volumes — under 2.6.15 the bootstrap consumes
+`LDAP_BOOTSTRAP_*` env vars, NOT the 1.x `LDAP_ADMIN_PASSWORD`: pass
+`LDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED` and
+`LDAP_BOOTSTRAP_DATA_ADMIN_PASSWORD_HASHED` (the `{SSHA}` hash of the
+Bitwarden admin password) in the environment, and note the 2.x bootstrap
+creates the data admin itself, so `bootstrap.ldif`'s `cn=admin` add then
+collides — use `ldapadd -c`), load the archived LDIF with `ldapadd`,
 copy the sqlite file into the `authelia_authelia-db` volume and
 `config/keys/` while authelia is still stopped, then `podman-compose up -d`
 the rest.
@@ -777,12 +783,12 @@ Notes:
   reload the integration.
 - **Portal login: 49 Invalid Credentials for every user** — the directory's
   `userPassword` hashes were rendered with the openldap image's
-  `slappasswd`, whose `{SSHA}` payload slapd 2.4.57 rejects on simple bind
+  `slappasswd`, whose `{SSHA}` payload slapd 2.4.57 rejected on simple bind
   (`slappasswd -v` accepts its own hashes, so offline verification passes —
   the trap). `render-ldif.sh` hashes with `python3` hashlib SSHA; fix a live
   directory with `ldapmodify replace: userPassword` (via `-Y EXTERNAL
-  -H ldapi:///`) using a freshly rendered hash. The `cn=admin` entry is
-  unaffected (osixia rewrites it with slapd's internal pw module at
+  -H ldapi:///`) using a freshly rendered hash. The `cn=admin` entry was
+  unaffected (osixia 1.x rewrote it with slapd's internal pw module at
   startup). See [services.md](services.md), "4.39 schema notes".
 - **authelia crash-loops at first start** — podman-compose **ignores**
   `depends_on: condition: service_healthy` (start ordering only), so authelia

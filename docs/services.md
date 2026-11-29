@@ -2177,7 +2177,7 @@ Caddy (wildcard cert)
    └─ authelia.sseifried.link ──► authelia:9091 (login + portal + OIDC IdP;
         internet-published via the tunnel — federation login + wall redirects)
 
-authelia stack: authelia (9091) ── authelia-internal ── openldap (389)
+authelia stack: authelia (9091) ── authelia-internal ── openldap (3890)
                 sqlite db + openldap data in named volumes
 ```
 
@@ -2294,11 +2294,12 @@ podman run --rm -v "$(pwd)/config/keys:/keys" docker.io/authelia/authelia:4.39.2
 
    Then render the LDIF: `config/bootstrap.ldif` is a committed **template**
    whose `{REPLACE_ME}` `userPassword` placeholders are deployment secrets —
-   `./render-ldif.sh` fills them with `{SSHA}` hashes computed from
-   `.env.secret` with `python3` `hashlib` (SHA1(pw+salt)‖salt — the exact
-   scheme slapd verifies; never the openldap image's `slappasswd`, whose
-   output slapd 2.4.57 rejects on simple bind, see "4.39 schema notes")
-   into the gitignored `config/bootstrap.rendered.ldif`:
+    `./render-ldif.sh` fills them with `{SSHA}` hashes computed from
+    `.env.secret` with `python3` `hashlib` (SHA1(pw+salt)‖salt — the exact
+    scheme slapd verifies; never the openldap image's `slappasswd`, whose
+    output slapd 2.4.57 rejected on simple bind — 2.4.57-era diagnosis,
+    kept as convention under 2.6.15, see "4.39 schema notes")
+    into the gitignored `config/bootstrap.rendered.ldif`:
 
 ```bash
 ./render-ldif.sh
@@ -2306,15 +2307,18 @@ podman run --rm -v "$(pwd)/config/keys:/keys" docker.io/authelia/authelia:4.39.2
 
    The LDIF `userPassword` must be a scheme **slapd** can verify — Authelia
    authenticates by binding as the user, so OpenLDAP checks the hash, and
-   osixia 1.5.0's OpenLDAP 2.4.57 cannot verify argon2 (a bare `$argon2id$…`
-   digest is treated as plaintext → login "password is wrong"). The
+   the running slapd must support the scheme. The 2.4.57-era slapd could not
+   verify argon2 (a bare `$argon2id$…` digest is treated as plaintext →
+   login "password is wrong"); 2.6.15 ships an `argon2.so` pw module, but
+   the migrated `cn=config` does not load it — the `{SSHA}` convention
+   stays (existing hashes are portable, the renderer is proven). The
    `{scheme}` prefix on the placeholders makes slapd reject the unreplaced
    template, so applying it by accident fails closed. The `cn=admin` entry
    gets the hash of the LDAP admin bind password
    (`authelia-ldap-admin-password` = `LDAP_ADMIN_PASSWORD` in `.env.secret`):
-   osixia 1.5.0 never creates the `cn=admin` entry (it only sets `olcRootPW`
-   in `cn=config`), so without it every simple bind as `cn=admin` fails with
-   "Invalid credentials (49)".
+   the 1.x bootstrap never created the `cn=admin` entry (it only set
+   `olcRootPW` in `cn=config`), so without it every simple bind as
+   `cn=admin` fails with "Invalid credentials (49)".
 
 3. Validate the config **offline**, before the stack starts. With a missing
    `config/keys/oidc.key` (the `template` filter's `fileContent` read)
@@ -2570,33 +2574,58 @@ files use the current (4.39.28) schema:
   non-interactive use needs `--random` (prints plaintext + digest) or
   `--password` (transient argv).
 - LDAP `userPassword` schemes: Authelia logs users in by **binding as them**,
-  so SLAPD verifies the hash. osixia 1.5.0 ships OpenLDAP 2.4.57 — no argon2
-  support — so LDIF passwords use `{SSHA}` — `./render-ldif.sh` hashes with
-  `python3` `hashlib` (SHA1(pw+salt)‖salt, 4-byte salt) from `.env.secret`
-  into the gitignored rendered LDIF. **Never hash via the openldap image's
-  `slappasswd`**: its `{SSHA}` payload is self-consistent under
-  `slappasswd -v` (offline checks pass) but slapd 2.4.57 rejects it on
-  simple bind — every user login 49s, while the `cn=admin` entry appears
-  fine because osixia's startup rewrites the admin password with slapd's
-  internal pw module (diagnosed 2026-11-07: manual SHA1(pw+salt) ≠ payload
-  of the image's hashes). Argon2 digests are only for the OIDC
+  so SLAPD verifies the hash. LDIF passwords use `{SSHA}` —
+  `./render-ldif.sh` hashes with `python3` `hashlib` (SHA1(pw+salt)‖salt,
+  4-byte salt) from `.env.secret` into the gitignored rendered LDIF.
+  **Never hash via the openldap image's `slappasswd`**: its `{SSHA}` payload
+  is self-consistent under `slappasswd -v` (offline checks pass) but
+  slapd 2.4.57 rejected it on simple bind — every user login 49s, while the
+  `cn=admin` entry appeared fine because osixia 1.x's startup rewrote the
+  admin password with slapd's internal pw module (diagnosed 2026-11-07:
+  manual SHA1(pw+salt) ≠ payload of the image's hashes; convention kept
+  under 2.6.15, whose `argon2.so` pw module is not loaded in the migrated
+  `cn=config` anyway). Argon2 digests are only for the OIDC
   `client_secret`, injected into `configuration.yml` from `.env.secret` by
   the `template` filter (`{{ env "HOMEPAGE_OIDC_CLIENT_SECRET_HASH" }}` —
   indexed `AUTHELIA_..._CLIENTS_0_...` env overrides are rejected by 4.39:
   "configuration environment variable not expected"), which Authelia
   verifies itself.
-- osixia 1.5.0 does not create the `cn=admin` entry (only `olcRootPW` in
+- The 1.x bootstrap did not create the `cn=admin` entry (only `olcRootPW` in
   `cn=config`) — `bootstrap.ldif` adds it.
-- The startup `level=error` line "Your LDAP Server supports TLS but you
-  don't appear to be utilizing it" is **expected noise**: openldap is
+- The 1.x startup `level=error` line "Your LDAP Server supports TLS but you
+  don't appear to be utilizing it" was **expected noise** (gone under
+  2.6.15 — the migrated `cn=config` has no TLS attrs at all): openldap is
   reachable only from the authelia container on the internal
   `authelia-internal` network (no host ports), so plain `ldap://` carries no
   traffic beyond that bridge, and osixia's self-signed cert would add no
   real security.
+- **osixia 2.x is a full rebuild** (Alpine, Go supervisor, non-root `ldap`
+  user) — the 1.5.0→2.6.15 migration (2026-11-29) needed more than a tag
+  bump: the 2.x defaults (`/etc/openldap/slapd.d`,
+  `/var/lib/openldap/openldap-data`, slapd on 3890/6360) ignored the 1.x
+  volume mounts, so the bootstrap ran against empty new paths (the MDB
+  refused the slapadd — data untouched). The compose pins
+  `OPENLDAP_CONF_DIR=/etc/ldap/slapd.d`, `OPENLDAP_DATA_DIR=/var/lib/ldap`
+  and `OPENLDAP_URLS="ldap://:3890 ldapi:///"` (the non-root `ldap` user
+  cannot bind 389 — authelia's `ldap.address` is `openldap:3890`), and the
+  1.x `cn=config` was migrated **offline** (backup volume
+  `openldap-migration-backup` on the server): `olcModulePath`
+  `/usr/lib/ldap`→`/usr/lib/openldap`, all `olcTLS*` attrs stripped (their
+  cert files live in 1.x image paths 2.x never generates; slapd exits on
+  missing certs), `olcPidFile`/`olcArgsFile` → `/run/openldap/` (the 1.x
+  `/var/run/slapd/` dir does not exist in 2.x and `slapd -T test` — the
+  image's upgrade gate — fails on it), and the `#!@#`/`# CRC32` checksum
+  trailers removed after the sed edits (slapd rejects edited files whose
+  trailer no longer matches). The 1.x env scheme (`LDAP_ADMIN_PASSWORD`,
+  `LDAP_LOG_LEVEL`, …) is **not consumed** by 2.x — the bootstrap uses
+  `LDAP_BOOTSTRAP_*` names (root password via
+  `LDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED`); the old hashes live on in
+  the migrated `cn=config`, so authelia's bind is unaffected.
 - The 4.39.28 rfc2307bis preset group filter ends with `!(!pwdReset=TRUE)`;
   `pwdReset` is undefined in osixia's schema set, so the clause excludes
   EVERY group — sessions get `groups=[]` and every `subject: group:...` rule
-  403s (diagnosed via slapd access log, `LDAP_LOG_LEVEL: "128"`). Override:
+   403s (diagnosed via slapd access log, `LDAP_LOG_LEVEL: "128"` — 2.x:
+   `OPENLDAP_DEBUG_LEVEL`). Override:
   `authentication_backend.ldap.groups_filter` (4.39.28 key — `group.filter`
   and `group_filter` are rejected; user-DN placeholder `{dn}` —
   `{user_identifier}` is sent literally). Fixed upstream after 4.39.28.
