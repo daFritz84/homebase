@@ -49,7 +49,7 @@ services:
           memory: 512m
 
   openldap:
-    image: docker.io/osixia/openldap:1.5.0
+    image: docker.io/osixia/openldap:2.6.15
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
