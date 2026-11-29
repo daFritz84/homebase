@@ -69,14 +69,15 @@ authentication_backend:
     disable: true
   ldap:
     implementation: 'rfc2307bis' # uid/inetOrgPerson + groupOfNames/member presets
-    address: 'ldap://openldap:389'
+    address: 'ldap://openldap:3890' # osixia 2.x runs slapd as non-root ldap: 3890 is its unprivileged port
     base_dn: 'dc=sseifried,dc=link'
     additional_users_dn: 'ou=users'
     additional_groups_dn: 'ou=groups'
     user: 'cn=admin,dc=sseifried,dc=link'
     # password from AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD
     # rfc2307bis preset WITHOUT the preset's trailing !(!pwdReset=TRUE)
-    # clause: pwdReset is undefined in osixia 1.5.0's schema set, and the
+    # clause: pwdReset is undefined in osixia's schema set (1.x bootstrap,
+    # carried over into 2.6.15), and the
     # clause then silently excludes EVERY group -> sessions get groups=[]
     # and every subject: group:... rule 403s (verified via slapd access log).
     # 4.39.28 key is groups_filter (NOT group.filter/group_filter) and the
