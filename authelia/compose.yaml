@@ -3,8 +3,10 @@
 # Secrets come from .env.secret (gitignored, 0600, provisioned by
 # provision-authelia-secrets.sh) via env_file — no ${VAR:?} interpolation, so
 # `docker compose config` passes with a touched .env.secret (CI). The same
-# LDAP admin password is consumed twice: LDAP_ADMIN_PASSWORD (osixia admin
-# account) and AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD (Authelia bind).
+# LDAP admin password is consumed twice: LDAP_ADMIN_PASSWORD (the osixia 1.x
+# bootstrap set it as the cn=config olcRootPW; 2.6.15 no longer consumes the
+# var — the hash lives in the migrated config volume) and
+# AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD (Authelia bind).
 # Topology: only authelia joins caddy-proxy (alias `authelia`); openldap stays
 # on the internal network. No host ports — the portal is served through Caddy.
 # X_AUTHELIA_CONFIG_FILTERS=template enables the config file filters so
@@ -55,9 +57,19 @@ services:
       - no-new-privileges=true
     env_file: .env.secret
     environment:
-      # No LDAP_ADMIN_DN: osixia 1.5.0 does not consume it — the admin DN is
-      # fixed at cn=admin,<LDAP_BASE_DN>, which is what configuration.yml
-      # binds as authentication_backend.ldap.user.
+      # osixia 2.x is a full rebuild (Alpine, Go supervisor): its defaults are
+      # /etc/openldap/slapd.d, /var/lib/openldap/openldap-data and slapd on
+      # 3890/6360 — pin the layout back to the 1.x Debian paths the named
+      # volumes use and to 389 (authelia binds ldap://openldap:389). ldaps
+      # dropped: the migrated cn=config has no TLS attrs (internal bridge
+      # only, plain ldap:// by design). The 1.x env vars below are consumed
+      # only by the 2.x bootstrap (skipped while the volumes are non-empty);
+      # the admin DN stays cn=admin,<base> = the cn=config olcRootDN the
+      # 1.x bootstrap created, which configuration.yml binds as
+      # authentication_backend.ldap.user.
+      OPENLDAP_CONF_DIR: /etc/ldap/slapd.d
+      OPENLDAP_DATA_DIR: /var/lib/ldap
+      OPENLDAP_URLS: "ldap://:389 ldapi:///"
       LDAP_BASE_DN: dc=sseifried,dc=link
       LDAP_DOMAIN: sseifried.link
       LDAP_ORGANISATION: Homebase
