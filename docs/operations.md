@@ -644,8 +644,28 @@ Notes:
   `systemctl --user restart podman-compose@<project>`; `podman restart` is only
   safe when the unit is already `inactive` (podman-compose exited, container
   persists via `restart: unless-stopped` — authelia's steady state). Check with
-  `systemctl --user is-active podman-compose@<project>` before restarting.
-- **After a host reboot: walled apps (AdGuard UI) 502, HA 502 (Caddy→HA
+   `systemctl --user is-active podman-compose@<project>` before restarting.
+ - **Spurious `SystemdUnitFailed` page naming a 64-hex `.service` (e.g.
+   `f59e541d…-101839baf74e2705.service`) — `podman healthcheck run <id>` exits
+   125 `no such container`** — podman-compose 1.3.0 runs each container's
+   healthcheck as a transient systemd user unit pair
+   `<64-hex-container-id>-<hash>.{service,timer}` (Description
+   `[systemd-run] /usr/bin/podman healthcheck run <id>`). When the container is
+   **removed** (a recreate: `podman-compose up -d`, a unit restart, recreate
+   churn during an image migration) podman does not reliably stop that timer; it
+   keeps firing every <interval> against the dead ID, exits 125, systemd marks
+   the `.service` `failed`, and the `SystemdUnitFailed` rule
+   (`monitoring/vmalert/rules/system.yml`, `for: 5m`) pages. The named unit is
+   **not a real service** — the app is healthy; only the leaked timer is failing.
+   Confirm: `systemctl --user cat <unit>` shows the `podman healthcheck run`
+   ExecStart, and `podman ps -a` has no such container. Manual clear:
+   `systemctl --user stop <unit>.timer <unit>.service && systemctl --user
+   reset-failed <unit>.service`. Durable fix:
+   `systemd/user/prune-orphaned-healthchecks.{service,timer}` +
+   `monitoring/prune-orphaned-healthchecks.sh` (every 2m, inside the 5m `for`
+   window) stop + reset-failed any healthcheck unit whose container is gone.
+   Observed 2026-11-29 after the authelia openldap 1.5→2.6 recreate churn.
+ - **After a host reboot: walled apps (AdGuard UI) 502, HA 502 (Caddy→HA
   reachability, not the wall — HA is a native OIDC client, not walled),
   AdGuard widget down, containers get `connection refused` to host ports
   `:8095/:8123/:9090`** —

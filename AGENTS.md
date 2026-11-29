@@ -29,8 +29,8 @@ podman-compose@<project>`**. Runbook: `deploy` skill.
 `rustdesk`→`@rustdesk` (`rustdesk/data/` server keypair + ID registry + tailscale state) ·
 `monitoring`→`@monitoring` (`monitoring/data/` VictoriaMetrics TSDB + grafana sqlite +
 alertmanager state; the declarative config in `monitoring/` is the gitops source of truth) +
-the `node-exporter`, `podman-stats-export.timer`, `backup-all.timer` and `backup-verify.timer`
-user units.
+the `node-exporter`, `podman-stats-export.timer`, `backup-all.timer`, `backup-verify.timer`
+and `prune-orphaned-healthchecks.timer` user units.
 `backup/` (no compose unit — the `backup-all`/`backup-verify` timers run the restic offsite
 pipeline to the Hetzner Storage Share; retention knobs in `backup/backup.conf`, concept +
 restore runbook in `docs/operations.md` "Backups").

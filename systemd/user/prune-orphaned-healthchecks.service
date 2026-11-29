@@ -1,0 +1,11 @@
+[Unit]
+Description=Prune orphaned podman healthcheck units (dead containers)
+Documentation=file:///home/chef/src/homebase/docs/operations.md
+# podman-compose leaves the transient systemd-run healthcheck timer of a removed
+# container behind; it fires against the dead ID, exits 125, and the unit shows
+# `failed` -> spurious SystemdUnitFailed page. This oneshot stops + reset-failed
+# any such unit whose container is gone. See monitoring/prune-orphaned-healthchecks.sh.
+
+[Service]
+Type=oneshot
+ExecStart=%h/src/homebase/monitoring/prune-orphaned-healthchecks.sh
