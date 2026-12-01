@@ -269,7 +269,8 @@ re-verify after any version bump):
   (`#background { filter: saturate(.75) }`, no brightness dimming — the card
   tint carries text contrast), NOT in settings.
 - Layout: `headerStyle: clean` + `fullWidth: true`; services as app-grid rows
-  (`layout:` Homebase `style: row, columns: 5` / Network `columns: 3`);
+  (`layout:` Homebase `style: row, columns: 5` / Network `columns: 1` /
+  Infrastructure `columns: 2` — 2x2, PVE+AMT / TrueNAS+BMC);
   `useEqualHeights: true`; borderless cards (no `cardStyle: hairline`
   inset-ring, no CSS border — hover feedback is the tint lift);
   `blockStyle: refined`, `font: plexData` (tabular numerals for widget
@@ -1639,6 +1640,12 @@ leases — ignore them in scans. Tier 2 (Shelly `/metrics`, tasmota-exporter,
 HA Prometheus exporter) and presence tracking (homepage v2.8 has **no**
 device tracker; NetAlertX would be a separate service) are out of scope.
 
+> **Homepage groups (2026-12-01):** the TrueNAS SCALE + Supermicro BMC cards
+> moved to the **Infrastructure** group (machine + OOB pairing, the PVE/AMT
+> pattern, 2x2 layout); the FRITZ!Box card is the only Network-group card.
+> The grouping of this section is the LAN-sweep/monitoring integration, not
+> the homepage groups.
+
 > **Sweep corrections (2026-12-01):** the original record called `.68` the
 > "Proxmox host" with "PVE API :8006 firewalled from the LAN" and `.200` a
 > workstation — **both wrong**. `.200` is the PVE host **fafnir** (`:8006`
@@ -1764,8 +1771,10 @@ about inbound hairpin to homebase's own address).
 
 PVE host **fafnir** (`192.168.178.200`, PVE 9.2.25 — the Homebase VM runs on
 it; node name confirmed via the PVE login page 2026-12-01). Homepage
-Infrastructure group (added 2026-12-01): **Proxmox VE** card + **Intel AMT**
-card (`settings.yaml` layout `columns: 2`).
+Infrastructure group (added 2026-12-01): **Proxmox VE** + **Intel AMT**
+cards, joined the same day by the **TrueNAS SCALE** + **Supermicro BMC**
+cards moved from Network — four cards, 2x2 (`settings.yaml` layout
+`columns: 2`: PVE+AMT / TrueNAS+BMC).
 
 **Proxmox VE card:** native `proxmox` widget (cluster VM/LXC counts + fafnir
 CPU/mem) + a `customapi` status line (`data.version` from
