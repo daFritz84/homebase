@@ -38,7 +38,7 @@ layout:
     columns: 5
   Network:
     style: row
-    columns: 3
+    columns: 1
   Infrastructure:
     style: row
     columns: 2
