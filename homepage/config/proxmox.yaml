@@ -1,5 +1,15 @@
 ---
-# pve:
-#   url: https://proxmox.host.or.ip:8006
-#   token: username@pam!Token ID
-#   secret: secret
+# PVE connection for per-VM stats (services.yaml `proxmoxNode`/`proxmoxVMID`
+# on service cards). Key = PVE node name (fafnir — confirmed via the PVE UI
+# 2026-12-01). The Infrastructure group's Proxmox VE card does NOT use this
+# file (its widget carries url/username/password inline).
+#
+# NOTE (unverified 2026-12-01): {{HOMEPAGE_VAR_*}} substitution is proven in
+# services.yaml (adguard widget) but not in this file — if a per-VM widget
+# ever 401s with a literal "{{", substitution does not apply here; keep the
+# stub commented in that case (never hardcode the secret into this tracked
+# file).
+fafnir:
+  url: https://192.168.178.200:8006
+  token: {{HOMEPAGE_VAR_PVE_TOKEN_ID}}
+  secret: {{HOMEPAGE_VAR_PVE_TOKEN_SECRET}}

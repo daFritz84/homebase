@@ -1631,15 +1631,23 @@ watch their config files).
 LAN devices discovered by the 2026-11-15 sweep (ping + `ip neigh` + Fritzbox
 PTR + service probes + mDNS) integrated into monitoring + homepage. Full
 sweep result: `.1` Fritzbox 7530, `.58` TrueNAS SCALE, `.190` Supermicro BMC
-(the TrueNAS box's mgmt port — MAC serial adjacent to `.58`), `.68` Proxmox
-host (**PVE API :8006 firewalled from the LAN — integration dropped by user
-decision; opening it is a PVE-UI firewall change**), `.64` Shelly Plus 1PM,
-`.72` Tasmota, `.31/.32/.33` BSH Home Connect appliances (cloud-only),
-`.34/.36/.47/.59` IoT (HomeKit/StreamUnlimited/cloud), `.40/.200`
-workstations. `.201–.203` are Fritzbox proxy-ARP ghosts for unassigned DHCP
+(the TrueNAS box's mgmt port — MAC serial adjacent to `.58`), `.64` Shelly
+Plus 1PM, `.72` Tasmota, `.31/.32/.33` BSH Home Connect appliances
+(cloud-only), `.34/.36/.47/.59` IoT (HomeKit/StreamUnlimited/cloud), `.40`
+workstation. `.201–.203` are Fritzbox proxy-ARP ghosts for unassigned DHCP
 leases — ignore them in scans. Tier 2 (Shelly `/metrics`, tasmota-exporter,
 HA Prometheus exporter) and presence tracking (homepage v2.8 has **no**
 device tracker; NetAlertX would be a separate service) are out of scope.
+
+> **Sweep corrections (2026-12-01):** the original record called `.68` the
+> "Proxmox host" with "PVE API :8006 firewalled from the LAN" and `.200` a
+> workstation — **both wrong**. `.200` is the PVE host **fafnir** (`:8006`
+> answers 200/401 from the LAN, login page title "fafnir - Proxmox Virtual
+> Environment", PVE 9.2.25; probed from the homebase VM 2026-12-01) — the
+> "firewalled, integration dropped" claim never applied to it. `.68` is
+> alive (ping ~0.5 ms — VM-like latency, ttl 64) with **no PTR and no PVE
+> API on :8006** — identity unresolved, it is NOT the hypervisor. See
+> "Hypervisor (Proxmox VE + AMT)" below.
 
 **FRITZ!Box 7530 (192.168.178.1):** WAN metrics via the
 `fritzbox-stats-export` textfile timer (UPnP SOAP, unauthenticated — see
@@ -1751,6 +1759,63 @@ about inbound hairpin to homebase's own address).
 
 **Grafana:** provisioned dashboard `homebase-network`
 (`grafana/dashboards/network.json`).
+
+### Hypervisor (Proxmox VE + AMT)
+
+PVE host **fafnir** (`192.168.178.200`, PVE 9.2.25 — the Homebase VM runs on
+it; node name confirmed via the PVE login page 2026-12-01). Homepage
+Infrastructure group (added 2026-12-01): **Proxmox VE** card + **Intel AMT**
+card (`settings.yaml` layout `columns: 2`).
+
+**Proxmox VE card:** native `proxmox` widget (cluster VM/LXC counts + fafnir
+CPU/mem) + a `customapi` status line (`data.version` from
+`/api2/json/version` — the TrueNAS customapi pattern). API token: create in
+the PVE UI (Datacenter → Permissions): group `api-ro-users` + PVEAuditor on
+`/` (propagate), user `homepage` (realm PAM) in that group, API token
+`homepage@pam!homepage` with **Privilege Separation checked** + an explicit
+API-Token permission (PVEAuditor on `/` — privilege separation makes the
+token permission mandatory, a user-level grant is not enough). Secret →
+Bitwarden `homepage-pve-token` (Login: username = token ID, password =
+secret) → `homepage/.env` `HOMEPAGE_VAR_PVE_TOKEN_ID`/`_SECRET` (manual
+provision, like the AdGuard keys). New env keys → `podman-compose up -d
+--force-recreate` in `homepage/` (env is baked at container creation).
+`/api2/json/version` returns **401 without the token** on PVE 9 (probed
+2026-12-01) — the token is required for the status line too.
+
+**TLS:** fafnir's cert is self-signed (curl without `-k` fails, probed
+2026-12-01) and PVE does not serve the root CA over the API
+(`/pve-root-ca.pem` → 404). User decision 2026-12-01:
+`NODE_TLS_REJECT_UNAUTHORIZED=0` in `homepage/compose.yaml` — TLS
+verification is disabled for **all** homepage server-side widget fetches
+(LAN-internal endpoints only). Cleaner alternative: mount
+`/etc/pve/nodes/fafnir/pve-root-ca.pem` from the PVE host +
+`NODE_EXTRA_CA_CERTS` and drop the flag.
+
+**Reachability matrix (probed 2026-12-01, all from the homebase VM):**
+
+| Path | :8006 | :16992 (AMT) |
+|------|-------|--------------|
+| caddy/homepage container → `.200` | **works** (401/200) | refused (000) |
+| blackbox-exporter → `.200` (any port, incl. :22) | **refused** (RST ~0.2 ms, persistent, not rate-limit) | refused |
+| LAN workstation → `.200` | works (user) | works (`/logon.htm` login prompt) |
+
+Consequences: the card widgets fetch **homepage-side** (customapi/proxmox
+widget — the working path); **no blackbox probes for `.200`** (they would be
+permanently red → `EndpointDown` pages); the AMT card is **link-only** (no
+status widget is possible from the VM). Root cause of the blackbox refusal
+unresolved (same caddy-proxy network + SNAT source as caddy, which works) —
+retest before ever adding `.200` probes.
+
+**Intel AMT:** full web UI on `:16992` (`/logon.htm` digest-auth login,
+user-confirmed from the workstation 2026-12-01; Skylake-era AMT ≤ 11.0 — the
+11.x "reduced UI on :16994" does not answer). Homepage cannot control AMT —
+power/KVM management happens in the AMT web UI. AMT credentials: Bitwarden
+`amt-admin` (username + password). AMT is not reachable from the VM (see
+matrix) — if MEbx ever enables wider access, a `tcp_connect` probe on
+`:16992` + a `prometheusmetric` "AMT up" line can be added (BMC pattern).
+
+**No monitoring scrape** for fafnir (no pve-exporter, no node_exporter on
+the hypervisor — out of scope); the card is the surface.
 
 ## RustDesk (Remote Support)
 

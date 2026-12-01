@@ -200,3 +200,59 @@
                   type: number
                   options:
                     maximumFractionDigits: 0
+
+- Infrastructure:
+    # Hypervisor (PVE host fafnir, 192.168.178.200 — the Homebase VM runs on
+    # it) + its Intel AMT. Added 2026-12-01; the 2026-11-15 "PVE API
+    # firewalled from the LAN" record was wrong (:8006 answers from the LAN —
+    # docs/services.md "Hypervisor (Proxmox VE + AMT)").
+
+    - Proxmox VE:
+        icon: proxmox
+        href: https://192.168.178.200:8006
+        description: Hypervisor fafnir — hosts the Homebase VM
+
+        # The native proxmox widget (API token, PVEAuditor) shows cluster
+        # VM/LXC counts + fafnir CPU/mem. The PVE cert is self-signed and the
+        # cert is NOT publicly trusted (probed 2026-12-01) — compose.yaml sets
+        # NODE_TLS_REJECT_UNAUTHORIZED=0 (user decision), which also covers
+        # the customapi fetch below.
+        #
+        # Status line: customapi (homepage-side fetch — the homepage container
+        # reaches .200:8006, probed 2026-12-01; blackbox-exporter CANNOT reach
+        # .200 at all — persistent TCP refusal from the monitoring container,
+        # so no blackbox probe/prometheusmetric for this card, the TrueNAS
+        # customapi pattern). /api2/json/version needs the token on PVE 9
+        # (401 without, probed); the version string doubles as the up-check.
+        widgets:
+          - type: customapi
+            url: https://192.168.178.200:8006/api2/json/version
+            headers:
+              # yamllint disable-line rule:line-length
+              Authorization: PVEAPIToken {{HOMEPAGE_VAR_PVE_TOKEN_ID}}={{HOMEPAGE_VAR_PVE_TOKEN_SECRET}}
+            mappings:
+              - field: data.version
+                label: PVE API
+                format: text
+          - type: proxmox
+            url: https://192.168.178.200:8006
+            username: {{HOMEPAGE_VAR_PVE_TOKEN_ID}}
+            password: {{HOMEPAGE_VAR_PVE_TOKEN_SECRET}}
+            node: fafnir
+            fields:
+              - vms
+              - lxc
+              - resources.cpu
+              - resources.mem
+
+    - Intel AMT:
+        # no dashboard-icons entry — abbr card, BMC pattern. Link-only: AMT
+        # (ME web UI, full UI on :16992 — /logon.htm login prompt confirmed
+        # from the LAN workstation 2026-12-01) is NOT reachable from the
+        # homebase VM (all AMT ports refused from the VM's egress path,
+        # probed 2026-12-01) and blackbox cannot reach .200 at all, so no
+        # status widget is possible. Homepage cannot control AMT — power/KVM
+        # management happens in the AMT web UI.
+        abbr: AMT
+        href: http://192.168.178.200:16992/logon.htm
+        description: Intel vPro/AMT out-of-band mgmt of fafnir (workstation only)

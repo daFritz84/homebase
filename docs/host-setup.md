@@ -45,6 +45,17 @@ tpmstate0: local-lvm:vm-<ID>-disk-2,size=4M,version=v2.0
 vmgenid: <VMGENID>
 ```
 
+### Intel AMT (host management)
+
+The hypervisor (fafnir, `192.168.178.200`) has Intel AMT enabled on the
+shared wired NIC: full web UI on `http://192.168.178.200:16992`
+(`/logon.htm`, digest auth; AMT ≤ 11.0 — the 11.x reduced UI on :16994 does
+not answer). Reachable from LAN workstations; **not** from the homebase VM
+(probed 2026-12-01, see services.md "Hypervisor (Proxmox VE + AMT)").
+Credentials: Bitwarden `amt-admin`. Homepage shows a link-only card; power
+control/KVM live in the AMT web UI. MEbx (Ctrl-P at POST) manages AMT
+settings; an ME firmware update can reset them.
+
 ### iGPU passthrough
 
 **Requirements**
