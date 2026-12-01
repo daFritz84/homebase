@@ -7,6 +7,14 @@ services:
     # Strict on purpose: a missing .env must fail the start — the widgets need
     # the ADGUARD keys and would silently render degraded otherwise.
     env_file: .env
+    # PVE (fafnir, :8006) serves a self-signed cert (probed 2026-12-01: curl
+    # without -k fails) and its root CA is not served over the API. User
+    # decision 2026-12-01: skip the CA mount and disable Node TLS
+    # verification — this weakens TLS for ALL server-side widget fetches
+    # (LAN-internal endpoints only). Revisit by mounting
+    # /etc/pve/nodes/fafnir/pve-root-ca.pem + NODE_EXTRA_CA_CERTS instead.
+    environment:
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
     volumes:
       - ./config:/app/config
       # Homepage substitutes {{HOMEPAGE_VAR_*}} in the config files from a .env

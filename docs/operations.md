@@ -985,9 +985,20 @@ Notes:
     `monitoring/vm/rules.yaml` if it changes. Boot caveat: powering the NAS
     back on flips the chassis to on while the OS boots → state -1 for the
     boot duration, so `TrueNASDown` (`for: 5m`) fires on boots longer than 5m.
-  - **Proxmox PVE integration is NOT deployed** — the PVE API (:8006) is
-    firewalled from the LAN (user decision 2026-11-15). If that ever changes,
-    the homepage `proxmox.yaml` stub + a pve-exporter are the entry points.
+  - **Proxmox VE + AMT cards deployed (2026-12-01)** — the 2026-11-15
+    "PVE API firewalled from the LAN, integration dropped" record was wrong:
+    fafnir is `.200` (not `.68`) and `:8006` answers from the LAN. Homepage
+    Infrastructure group; token = Bitwarden `homepage-pve-token`; TLS via
+    `NODE_TLS_REJECT_UNAUTHORIZED=0` (user decision). Troubleshooting:
+    widget TLS error → the compose env flag was removed; widget 401 →
+    PVEAuditor **API-token** permission missing (privilege separation) or
+    token revoked in the PVE UI; widget shows a raw error → API down
+    (the customapi "PVE API" line is the clean signal). **blackbox-exporter
+    cannot reach `.200` at all** (persistent TCP refusal, probed 2026-12-01)
+    — do NOT add `.200` targets to `blackbox_tcp` (permanently red
+    `EndpointDown`); card widgets fetch homepage-side instead. AMT (:16992
+    web UI) is workstation-reachable only; AMT stops answering after an ME
+    firmware update → re-check MEbx, credentials Bitwarden `amt-admin`.
 
 ## Power Outage Recovery
 
