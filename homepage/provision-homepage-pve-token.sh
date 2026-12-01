@@ -22,9 +22,11 @@ umask 077
 ENV_FILE=".env"
 [ -f "${ENV_FILE}" ] || { echo "[ERR] ${ENV_FILE} missing — homepage/.env must exist (OIDC keys)"; exit 1; }
 
-ITEM_JSON="$(bw get item homepage-pve-token --quiet)"
-TOK_ID="$(printf '%s' "${ITEM_JSON}" | jq -r '.login.username // empty')"
-TOK_SECRET="$(printf '%s' "${ITEM_JSON}" | jq -r '.login.password // empty')"
+# bw 2026.10.1: `--quiet` prints NOTHING (broken) — use the repo's plain
+# `bw get username/password <item>` convention (provision-nas-credentials.sh).
+bw status | grep -q '"unlocked"' || { echo "[ERR] Bitwarden session not unlocked — export BW_SESSION=\"\$(bw unlock --raw)\""; exit 1; }
+TOK_ID="$(bw get username homepage-pve-token 2>/dev/null || true)"
+TOK_SECRET="$(bw get password homepage-pve-token 2>/dev/null || true)"
 [ -n "${TOK_ID}" ] && [ -n "${TOK_SECRET}" ] || {
   echo "[ERR] Bitwarden item homepage-pve-token needs username (token ID) + password (secret) fields" >&2
   exit 1
