@@ -201,18 +201,18 @@ metrics.sseifried.link {
 }
 
 # Proxmox VE metric push (fafnir .200) — InfluxDB v1 write endpoint. PVE's
-# built-in metric server POSTs /write?db=<bucket>; VictoriaMetrics only
-# accepts Influx line protocol at /influx/write (no /write — probed), so this
-# listener rewrites the path and proxies. WRITE-ONLY by design: only
-# POST /write is proxied, everything else 404s — the TSDB's query/admin API
-# stays unpublished (VM's own :8428 is NOT published; the UI is the
-# Authelia-walled metrics. above). Plain HTTP, no TLS, no app-layer auth
-# (VM ignores credentials): the gate is the firewalld rich rule
-# source-restricted to 192.168.178.200 — the graphite :2003 carbon precedent
-# (docs/services.md "Hypervisor (Proxmox VE + AMT)"). LAN-only by doctrine —
-# never add to the cloudflared tunnel. Hairpin to 192.168.178.249:8428 from
-# this host is REJECTED by that rule (public zone, source .249) — test via
-# 10.89.0.200:8428 (firewalld-trusted bridge) or from fafnir.
+# built-in metric server POSTs /write?db=<bucket>; VM v1.156 serves Influx
+# line protocol at /influx/write AND /write on its :8428 (probed 2026-12-04),
+# but VM's :8428 is NOT published (the UI is the Authelia-walled metrics.
+# above), so this listener is the write-only gate: it rewrites /write ->
+# /influx/write and proxies; everything else 404s — the TSDB's query/admin
+# API stays unpublished. No app-layer auth (VM ignores credentials): the gate
+# is the firewalld rich rule source-restricted to 192.168.178.200 — the
+# graphite :2003 carbon precedent (docs/services.md "Hypervisor (Proxmox VE +
+# AMT)"). Plain HTTP, LAN-only by doctrine — never add to the cloudflared
+# tunnel. Hairpin to 192.168.178.249:8428 from this host is REJECTED by that
+# rule (public zone, source .249) — test via 10.89.0.200:8428
+# (firewalld-trusted bridge) or from fafnir.
 :8428 {
 	@write method POST path /write
 	handle @write {
