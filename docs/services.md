@@ -1838,7 +1838,10 @@ qemu, lxc, storage** (the dashboard's four objects), min-frequency 30
 :8428 is NOT published, so **Caddy** serves a dedicated `:8428` listener
 (published in `caddy/compose.yaml`) as the **write-only gate**: it rewrites
 `POST /write` → `/influx/write?{uri.query}` and proxies
-`victoriametrics:8428`; everything else on that port 404s —
+`victoriametrics:8428`, plus **`GET /ping` passthrough** — PVE's metric-server
+dialog runs `GET /ping` as its connection test and refuses to save until it
+passes (VM answers 204, InfluxDB v1 health; no data, no query API —
+probed 2026-12-04); everything else on that port 404s —
 the TSDB's query/admin API stays unpublished (the UI is the Authelia-walled
 `metrics.`). No app-layer auth (VM
 ignores credentials): the gate is the firewalld rich rule source-restricted
