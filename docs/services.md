@@ -1866,7 +1866,12 @@ mapping appends `_<fieldkey>` → `system_uptime_uptime`, breaking 16060's
 queries — probed on v1.156.0 2026-12-04),
 multi-field → `measurement_fieldkey` (`cpustat_cpu`, `memory_memused`,
 `system_used`…) with PVE's tags `host`/`nodename`/`object`/`vmid` — the
-naming grafana.com dashboard **16060** queries. **Grafana:** provisioned
+naming grafana.com dashboard **16060** queries. **PVE 9 renamed the node
+uptime measurement**: node-level uptime arrives as bare
+`system{object="nodes"}` (single-field; guests keep `system_uptime`) —
+probed live 2026-12-04; 16060 rev 12 (PVE 8 era) queries
+`system_uptime{object="nodes"}`, so the provisioned `proxmox.json` Uptime
+panel uses `system{object="nodes",host=~"$node"}`. **Grafana:** provisioned
 dashboard `homebase-proxmox` (`grafana/dashboards/proxmox.json` — 16060
 rev 12 adapted: datasource → provisioned `victoriametrics` uid, the
 `metrics` datasource variable + `__inputs` + the tag-based `links` dropdown

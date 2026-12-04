@@ -193,7 +193,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "system_uptime{object=~\"nodes\",host=~\"$node\"}",
+          "expr": "system{object=\"nodes\",host=~\"$node\"}",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -1274,7 +1274,7 @@
       "type": "text",
       "id": 900,
       "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
-      "options": { "mode": "markdown", "content": "## [Overview](https://grafana.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40)  ·  [Network](https://grafana.sseifried.link/public-dashboards/fc6bb6b083c04cf4bbc3bd8aa166cedc)" }
+      "options": { "mode": "markdown", "content": "## [Overview](https://grafana.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40)  ·  [Network](https://grafana.sseifried.link/public-dashboards/fc6bb6b083c04cf4bbc3bd8aa166cedc)  ·  [Proxmox](https://grafana.sseifried.link/public-dashboards/ac123c8444ee4a72a0683a0b9743a6be)" }
     }
   ],
   "refresh": "",
