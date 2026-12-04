@@ -193,7 +193,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "system{object=\"nodes\",host=~\"$node\"}",
+          "expr": "system{object=\"nodes\",host=~\"fafnir\"}",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -208,7 +208,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "cpustat_cpu{object=\"nodes\",host=~\"$node\"}",
+          "expr": "cpustat_cpu{object=\"nodes\",host=~\"fafnir\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -223,7 +223,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "memory_memused{object=\"nodes\",host=~\"$node\"} / memory_memtotal{object=\"nodes\",host=~\"$node\"}",
+          "expr": "memory_memused{object=\"nodes\",host=~\"fafnir\"} / memory_memtotal{object=\"nodes\",host=~\"fafnir\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -238,7 +238,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "memory_memtotal{object=\"nodes\",host=~\"$node\"}",
+          "expr": "memory_memtotal{object=\"nodes\",host=~\"fafnir\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -253,7 +253,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "cpustat_cpus{object=\"nodes\",host=~\"$node\"}",
+          "expr": "cpustat_cpus{object=\"nodes\",host=~\"fafnir\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -437,7 +437,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "system_used{object=\"storages\",nodename=~\"$node\"} ",
+          "expr": "system_used{object=\"storages\",nodename=~\"fafnir\"} ",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -452,7 +452,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "system_total{object=\"storages\",nodename=~\"$node\"}",
+          "expr": "system_total{object=\"storages\",nodename=~\"fafnir\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -468,7 +468,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "system_used{object=\"storages\",nodename=~\"$node\"} / system_total{object=\"storages\",nodename=~\"$node\"}",
+          "expr": "system_used{object=\"storages\",nodename=~\"fafnir\"} / system_total{object=\"storages\",nodename=~\"fafnir\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -485,7 +485,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "system_total{object=\"storages\",nodename=~\"$node\"} - system_used{object=\"storages\",nodename=~\"$node\"}",
+          "expr": "system_total{object=\"storages\",nodename=~\"fafnir\"} - system_used{object=\"storages\",nodename=~\"fafnir\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -753,7 +753,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "system_disk{object=~\"qemu|lxc\",nodename=~\"$node.*\"}",
+          "expr": "system_disk{object=~\"qemu|lxc\",nodename=~\"fafnir.*\"}",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -768,7 +768,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "system_maxmem{object=~\"lxc|qemu\",nodename=~\"$node.*\"}",
+          "expr": "system_maxmem{object=~\"lxc|qemu\",nodename=~\"fafnir.*\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -784,7 +784,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "system_cpus{nodename=~\"$node.*\"}",
+          "expr": "system_cpus{nodename=~\"fafnir.*\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -800,7 +800,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "system_mem{object=~\"lxc|qemu\",nodename=~\"$node.*\"}",
+          "expr": "system_mem{object=~\"lxc|qemu\",nodename=~\"fafnir.*\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -816,7 +816,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "system_cpu{nodename=~\"$node.*\",object=~\"lxc|qemu\"}",
+          "expr": "system_cpu{nodename=~\"fafnir.*\",object=~\"lxc|qemu\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -832,7 +832,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "system_mem{object=~\"lxc|qemu\",nodename=~\"$node.*\"} / system_maxmem{object=~\"lxc|qemu\",nodename=~\"$node.*\"}",
+          "expr": "system_mem{object=~\"lxc|qemu\",nodename=~\"fafnir.*\"} / system_maxmem{object=~\"lxc|qemu\",nodename=~\"fafnir.*\"}",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -1029,7 +1029,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "irate(system_netin{object=~\"lxc|qemu\",nodename=~\"$node\",host=~\"$guest\"})",
+          "expr": "irate(system_netin{object=~\"lxc|qemu\",nodename=~\"fafnir\",host=~\".+\"})",
           "interval": "",
           "legendFormat": "{{host}}_in",
           "range": true,
@@ -1042,7 +1042,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "irate(system_netout{object=~\"lxc|qemu\",nodename=~\"$node\",host=~\"$guest\"})",
+          "expr": "irate(system_netout{object=~\"lxc|qemu\",nodename=~\"fafnir\",host=~\".+\"})",
           "hide": false,
           "interval": "",
           "legendFormat": "{{host}}_out",
@@ -1144,7 +1144,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "cpustat_wait{host=~\"$node\"}",
+          "expr": "cpustat_wait{host=~\"fafnir\"}",
           "interval": "",
           "legendFormat": "{{host}}",
           "range": true,
@@ -1246,7 +1246,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "irate(system_diskread{nodename=~\"$node\",host=~\"$guest\"})",
+          "expr": "irate(system_diskread{nodename=~\"fafnir\",host=~\".+\"})",
           "interval": "",
           "legendFormat": "{{host}}",
           "range": true,
@@ -1259,7 +1259,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "irate(system_diskwrite{nodename=~\"$node\",host=~\"$guest\"})",
+          "expr": "irate(system_diskwrite{nodename=~\"fafnir\",host=~\".+\"})",
           "hide": false,
           "interval": "",
           "legendFormat": "{{host}}",
@@ -1273,8 +1273,16 @@
     {
       "type": "text",
       "id": 900,
-      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
-      "options": { "mode": "markdown", "content": "## [Overview](https://grafana.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40)  ·  [Network](https://grafana.sseifried.link/public-dashboards/fc6bb6b083c04cf4bbc3bd8aa166cedc)  ·  [Proxmox](https://grafana.sseifried.link/public-dashboards/ac123c8444ee4a72a0683a0b9743a6be)" }
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## [Overview](https://grafana.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40)  ·  [Network](https://grafana.sseifried.link/public-dashboards/fc6bb6b083c04cf4bbc3bd8aa166cedc)  ·  [Proxmox](https://grafana.sseifried.link/public-dashboards/ac123c8444ee4a72a0683a0b9743a6be)"
+      }
     }
   ],
   "refresh": "",
@@ -1283,61 +1291,7 @@
     "proxmox"
   ],
   "templating": {
-    "list": [
-      {
-        "current": {
-          "selected": true,
-          "text": "fafnir",
-          "value": "fafnir"
-        },
-        "datasource": {
-          "type": "prometheus",
-          "uid": "victoriametrics"
-        },
-        "definition": "label_values(cpustat_idle{object=\"nodes\"},host)",
-        "hide": 0,
-        "includeAll": false,
-        "multi": false,
-        "name": "node",
-        "options": [],
-        "query": {
-          "query": "label_values(cpustat_idle{object=\"nodes\"},host)",
-          "refId": "StandardVariableQuery"
-        },
-        "refresh": 1,
-        "regex": "",
-        "skipUrlSync": false,
-        "sort": 0,
-        "type": "query"
-      },
-      {
-        "current": {
-          "selected": true,
-          "text": "Homebase",
-          "value": "Homebase"
-        },
-        "datasource": {
-          "type": "prometheus",
-          "uid": "victoriametrics"
-        },
-        "definition": "label_values(system_cpu{object=~\"lxc|qemu\", nodename=~\"$node\"},host)",
-        "hide": 0,
-        "includeAll": false,
-        "multi": false,
-        "name": "guest",
-        "options": [],
-        "query": {
-          "qryType": 1,
-          "query": "label_values(system_cpu{object=~\"lxc|qemu\", nodename=~\"$node\"},host)",
-          "refId": "PrometheusVariableQueryEditor-VariableQuery"
-        },
-        "refresh": 1,
-        "regex": "",
-        "skipUrlSync": false,
-        "sort": 0,
-        "type": "query"
-      }
-    ]
+    "list": []
   },
   "time": {
     "from": "now-24h",
