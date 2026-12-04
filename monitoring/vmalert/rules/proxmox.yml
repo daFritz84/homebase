@@ -1,0 +1,39 @@
+---
+# vmalert rules — Proxmox VE hypervisor fafnir (.200), fed by the PVE
+# built-in InfluxDB metric server (push, 30s cadence — see docs/services.md
+# "Hypervisor (Proxmox VE + AMT)"). There is NO scrape of fafnir, so
+# "absent()" is the availability signal: it fires on hypervisor down AND on
+# a broken push (metric server disabled, Caddy :8428 down, firewalld reset).
+groups:
+  - name: proxmox
+    rules:
+      - alert: ProxmoxMetricsStale
+        expr: absent(cpustat_cpu{object="nodes"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No Proxmox metrics from fafnir"
+          description: >-
+            cpustat_cpu{object="nodes"} absent for 5m — hypervisor down,
+            PVE metric server disabled, or the :8428 push path broken.
+      - alert: ProxmoxHostHighCpu
+        expr: cpustat_cpu{object="nodes"} > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU on Proxmox node {{ $labels.host }}"
+          description: "CPU usage > 90% for 15m on {{ $labels.host }}."
+      - alert: ProxmoxStorageNearFull
+        expr: >-
+          system_used{object="storages"}
+          / system_total{object="storages"} > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Storage {{ $labels.storage }} near full on {{ $labels.nodename }}"
+          description: >-
+            PVE storage {{ $labels.storage }} on {{ $labels.nodename }}
+            > 90% used for 15m (VM disks live there).
