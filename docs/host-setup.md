@@ -273,17 +273,21 @@ Podman Desktop remote connections use it
 (`${XDG_RUNTIME_DIR}/podman/podman.sock`, see `homepage/compose.yaml`). Do **not** enable the
 rootful socket: it is unused by this stack and only widens the attack surface.
 
-Allow low unprivileged ports for e.g. `caddy`, `adguard-home` (IPv4 **and** IPv6 —
-AdGuard binds `0.0.0.0:53` and `::`)
+Allow low unprivileged ports for e.g. `caddy`, `adguard-home`. `ip_unprivileged_port_start`
+is a **single global floor**: the `net.ipv4.` key governs IPv4 **and** IPv6 sockets, and there is
+**no** `net.ipv6.ip_unprivileged_port_start` key on this kernel (verified 2026-12-04:
+`/proc/sys/net/ipv6/ip_unprivileged_port_start` does not exist, and `sysctl` on it errors with
+"cannot stat"). AdGuard binds `0.0.0.0:53` **and** `[::]:53` — the IPv4 setting covers both, so
+the file holds only the IPv4 line.
 
 ```bash
-printf 'net.ipv4.ip_unprivileged_port_start = 53\nnet.ipv6.ip_unprivileged_port_start = 53\n' | \
+printf 'net.ipv4.ip_unprivileged_port_start = 53\n' | \
   sudo tee /etc/sysctl.d/90-unprivileged-ports.conf
 ```
 Reboot and verify:
 
 ```bash
-sysctl net.ipv4.ip_unprivileged_port_start net.ipv6.ip_unprivileged_port_start
+sysctl net.ipv4.ip_unprivileged_port_start
 # expected: 53
 ```
 
