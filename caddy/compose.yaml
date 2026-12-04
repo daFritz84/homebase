@@ -13,6 +13,10 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
+      # Proxmox VE (fafnir .200) InfluxDB metric push -> VM /influx/write
+      # (write-only rewrite, see Caddyfile ":8428" block). firewalld
+      # source-restricts it to .200 (docs/services.md "Hypervisor").
+      - "8428:8428"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

@@ -1443,9 +1443,10 @@ per-dashboard **login-free read-only share links**
 `https://grafana.sseifried.link/public-dashboards/<token>`. Anonymous access
 stays **disabled** — the main instance remains Authelia-OIDC-only; the public
 route needs no Caddy/Authelia change (the grafana route has no forward_auth
-wall). Published: **Homebase Overview** (the household entry URL) and Homebase
-Network. Each carries a **nav bar** (title-less text panel, id 900,
-`gridPos y=0`, markdown links: Overview · Network — append `?kiosk` to any
+wall). Published: **Homebase Overview** (the household entry URL), Homebase
+Network and **Homebase Proxmox** (added 2026-12-04). Each carries a **nav bar**
+(title-less text panel, id 900,
+`gridPos y=0`, markdown links: Overview · Network · Proxmox — append `?kiosk` to any
 public URL for a chrome-less TV view. The **Homepage** `services.yaml`
 **Dashboards** card links the public entry URL (direction: Homepage → public
 dashboards; the nav bars do **not** link back — Homepage is not anonymous, it
@@ -1823,8 +1824,53 @@ power/KVM management happens in the AMT web UI. AMT credentials: Bitwarden
 matrix) — if MEbx ever enables wider access, a `tcp_connect` probe on
 `:16992` + a `prometheusmetric` "AMT up" line can be added (BMC pattern).
 
-**No monitoring scrape** for fafnir (no pve-exporter, no node_exporter on
-the hypervisor — out of scope); the card is the surface.
+**Metrics (added 2026-12-04, reverses the earlier "no scrape — out of
+scope"):** fafnir's **built-in InfluxDB metric server** PUSHes to
+VictoriaMetrics — no pve-exporter, no node_exporter, no agent on the
+hypervisor (the TrueNAS-graphite push model, PVE-side config only). PVE UI
+Datacenter → Metric Server → Add → **InfluxDB**: protocol `http`, address
+`192.168.178.249`, port `8428`, **organization empty** (selects the v1 API —
+POST `/write?db=<bucket>`), bucket `proxmox`, token empty/placeholder (VM
+ignores credentials), username/password empty, **Export resources: nodes,
+qemu, lxc, storage** (the dashboard's four objects), min-frequency 30
+(default). PVE POSTs `/write?db=...` but VM only accepts Influx line protocol
+at `/influx/write` (no `/write` — probed), so **Caddy** serves a dedicated
+`:8428` listener (published in `caddy/compose.yaml`) that rewrites
+`POST /write` → `/influx/write?{uri.query}` and proxies
+`victoriametrics:8428`; everything else on that port 404s — **write-only**,
+the TSDB's query/admin API stays unpublished (VM's own :8428 is NOT
+published; the UI is the Authelia-walled `metrics.`). No app-layer auth (VM
+ignores credentials): the gate is the firewalld rich rule source-restricted
+to fafnir — the graphite `:2003` carbon precedent:
+
+```bash
+sudo firewall-cmd --permanent --zone=public \
+  --add-rich-rule='rule family="ipv4" source address="192.168.178.200" port port="8428" protocol="tcp" accept'
+sudo firewall-cmd --reload
+```
+
+**Hairpin is not a test path:** the rule accepts `.200` only, so curling
+`192.168.178.249:8428` from homebase itself lands in the public zone with
+source `.249` and is REJECTED (the hairpin warning above). Smoke-test via
+the firewalld-trusted bridge: `curl -X POST 'http://10.89.0.200:8428/write?db=proxmox'
+--data-binary 'system_uptime,object=nodes,host=probe uptime=123i'` → `204`;
+cleanup the probe series via VM's admin API (single-node enables it by
+default): `POST /api/v1/admin/series/delete` with the `host="probe"`
+selector. VM's Influx mapping: single-field measurement → `system_uptime`,
+multi-field → `measurement_fieldkey` (`cpustat_cpu`, `memory_memused`,
+`system_used`…) with PVE's tags `host`/`nodename`/`object`/`vmid` — the
+naming grafana.com dashboard **16060** queries. **Grafana:** provisioned
+dashboard `homebase-proxmox` (`grafana/dashboards/proxmox.json` — 16060
+rev 12 adapted: datasource → provisioned `victoriametrics` uid, the
+`metrics` datasource variable + `__inputs` + the tag-based `links` dropdown
+removed, nav bar appended, panels shifted y+3); public share added to the
+nav bar trio (see "Public dashboards" above). **Alerts**
+(`vmalert/rules/proxmox.yml`): `ProxmoxMetricsStale` (critical —
+`absent(cpustat_cpu{object="nodes"})` 5m: hypervisor down OR broken push,
+there is no scrape to `up`-check), `ProxmoxHostHighCpu` (>0.9 15m),
+`ProxmoxStorageNearFull` (`system_used/system_total{object="storages"}`
+>0.9 15m). The Homepage PVE card (API token) stays the live-status surface;
+the dashboard is the history.
 
 ## RustDesk (Remote Support)
 
