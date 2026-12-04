@@ -1833,13 +1833,14 @@ Datacenter → Metric Server → Add → **InfluxDB**: protocol `http`, address
 POST `/write?db=<bucket>`), bucket `proxmox`, token empty/placeholder (VM
 ignores credentials), username/password empty, **Export resources: nodes,
 qemu, lxc, storage** (the dashboard's four objects), min-frequency 30
-(default). PVE POSTs `/write?db=...` but VM only accepts Influx line protocol
-at `/influx/write` (no `/write` — probed), so **Caddy** serves a dedicated
-`:8428` listener (published in `caddy/compose.yaml`) that rewrites
+(default). PVE POSTs `/write?db=...`; VM v1.156 serves Influx line protocol at
+`/influx/write` AND `/write` on its :8428 (probed 2026-12-04), but VM's
+:8428 is NOT published, so **Caddy** serves a dedicated `:8428` listener
+(published in `caddy/compose.yaml`) as the **write-only gate**: it rewrites
 `POST /write` → `/influx/write?{uri.query}` and proxies
-`victoriametrics:8428`; everything else on that port 404s — **write-only**,
-the TSDB's query/admin API stays unpublished (VM's own :8428 is NOT
-published; the UI is the Authelia-walled `metrics.`). No app-layer auth (VM
+`victoriametrics:8428`; everything else on that port 404s —
+the TSDB's query/admin API stays unpublished (the UI is the Authelia-walled
+`metrics.`). No app-layer auth (VM
 ignores credentials): the gate is the firewalld rich rule source-restricted
 to fafnir — the graphite `:2003` carbon precedent:
 
@@ -1856,7 +1857,10 @@ the firewalld-trusted bridge: `curl -X POST 'http://10.89.0.200:8428/write?db=pr
 --data-binary 'system_uptime,object=nodes,host=probe uptime=123i'` → `204`;
 cleanup the probe series via VM's admin API (single-node enables it by
 default): `POST /api/v1/admin/series/delete` with the `host="probe"`
-selector. VM's Influx mapping: single-field measurement → `system_uptime`,
+selector. VM's Influx mapping: single-field measurement → `system_uptime`
+(requires **`-influxSkipSingleField`** on victoriametrics — the default
+mapping appends `_<fieldkey>` → `system_uptime_uptime`, breaking 16060's
+queries — probed on v1.156.0 2026-12-04),
 multi-field → `measurement_fieldkey` (`cpustat_cpu`, `memory_memused`,
 `system_used`…) with PVE's tags `host`/`nodename`/`object`/`vmid` — the
 naming grafana.com dashboard **16060** queries. **Grafana:** provisioned

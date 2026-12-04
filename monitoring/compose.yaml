@@ -82,6 +82,12 @@ services:
       - -storageDataPath=/vmdata
       - -retentionPeriod=12
       - -httpListenAddr=:8428
+      # Proxmox influx push (Caddy :8428 write-only rewrite): single-field
+      # measurements keep the bare measurement name (system_uptime, not
+      # system_uptime_uptime — the grafana.com 16060 naming; default mapping
+      # appends _<fieldkey> — probed on v1.156.0 2026-12-04). Multi-field
+      # measurements are unaffected (cpustat_cpu, memory_memused, system_used).
+      - -influxSkipSingleField
     volumes:
       - ./data/victoriametrics:/vmdata
       - ./vm:/etc/vm:ro
