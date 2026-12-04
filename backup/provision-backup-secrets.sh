@@ -64,7 +64,7 @@ NEXTCLOUD_HOST="${NEXTCLOUD_HOST:-}"
 NEXTCLOUD_USER="${NEXTCLOUD_USER:-}"
 
 command -v bw >/dev/null || { echo "[ERR] bw (Bitwarden CLI) not found — see docs/host-setup.md"; exit 1; }
-bw status | grep -q '"unlocked"' || { echo "[ERR] Bitwarden not unlocked — export BW_SESSION=\"\$(bw unlock --raw)\""; exit 1; }
+grep -q '"unlocked"' < <(bw status) || { echo "[ERR] Bitwarden not unlocked — export BW_SESSION=\"\$(bw unlock --raw)\""; exit 1; }
 # rclone renders the webdav remote's pass from the OBSCURED token form —
 # install-rclone.sh must have run first.
 command -v rclone >/dev/null || { echo "[ERR] rclone not found — run ./install-rclone.sh first (the RCLONE_CONFIG_HOMEBASE_PASS value must be rclone-obscured)"; exit 1; }

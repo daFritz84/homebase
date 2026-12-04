@@ -24,7 +24,7 @@ ENV_FILE=".env"
 
 # bw 2026.10.1: `--quiet` prints NOTHING (broken) — use the repo's plain
 # `bw get username/password <item>` convention (provision-nas-credentials.sh).
-bw status | grep -q '"unlocked"' || { echo "[ERR] Bitwarden session not unlocked — export BW_SESSION=\"\$(bw unlock --raw)\""; exit 1; }
+grep -q '"unlocked"' < <(bw status) || { echo "[ERR] Bitwarden session not unlocked — export BW_SESSION=\"\$(bw unlock --raw)\""; exit 1; }
 TOK_ID="$(bw get username homepage-pve-token 2>/dev/null || true)"
 TOK_SECRET="$(bw get password homepage-pve-token 2>/dev/null || true)"
 [ -n "${TOK_ID}" ] && [ -n "${TOK_SECRET}" ] || {
