@@ -34,7 +34,7 @@ DEST="${HOME}/.local/bin/rclone"
 command -v curl >/dev/null || { echo "[ERR] curl not found"; exit 1; }
 command -v unzip >/dev/null || { echo "[ERR] unzip not found"; exit 1; }
 
-if [ -x "${DEST}" ] && "${DEST}" version 2>/dev/null | grep -q "rclone v${VERSION}"; then
+if [ -x "${DEST}" ] && grep -q "rclone v${VERSION}" < <("${DEST}" version 2>/dev/null); then
   echo "[*] rclone ${VERSION} already installed at ${DEST}"
   exit 0
 fi

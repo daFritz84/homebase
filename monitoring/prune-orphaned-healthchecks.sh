@@ -58,7 +58,7 @@ for unitfile in "${transient}"/*.service; do
   # only the healthcheck units (their Description/ExecStart names the binary).
   grep -qi 'healthcheck' "${unitfile}" || continue
   cid="${name:0:64}"
-  printf '%s\n' "${existing}" | grep -qx "${cid}" && continue
+  grep -qx "${cid}" < <(printf '%s\n' "${existing}") && continue
   # orphaned: stop the timer + service, then clear the failed state.
   systemctl --user stop "${name}.timer" "${name}.service" 2>/dev/null || true
   systemctl --user reset-failed "${name}.service" 2>/dev/null || true

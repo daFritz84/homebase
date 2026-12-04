@@ -32,7 +32,7 @@ DEST="${HOME}/.local/bin/node_exporter"
 command -v curl >/dev/null || { echo "[ERR] curl not found"; exit 1; }
 command -v tar >/dev/null || { echo "[ERR] tar not found"; exit 1; }
 
-if [ -x "${DEST}" ] && "${DEST}" --version 2>/dev/null | grep -q "${VERSION}"; then
+if [ -x "${DEST}" ] && grep -q "${VERSION}" < <("${DEST}" --version 2>/dev/null); then
   echo "[*] node_exporter ${VERSION} already installed at ${DEST}"
   exit 0
 fi

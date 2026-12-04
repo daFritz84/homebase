@@ -62,7 +62,7 @@ umask 077
 ENV_FILE=".env.secret"
 
 command -v bw >/dev/null || { echo "[ERR] bw (Bitwarden CLI) not found — see docs/host-setup.md"; exit 1; }
-bw status | grep -q '"unlocked"' || { echo "[ERR] Bitwarden not unlocked — export BW_SESSION=\"\$(bw unlock --raw)\""; exit 1; }
+grep -q '"unlocked"' < <(bw status) || { echo "[ERR] Bitwarden not unlocked — export BW_SESSION=\"\$(bw unlock --raw)\""; exit 1; }
 
 # resolve <item> <env-override> <gen-cmd> — fetch the Bitwarden password field;
 # generate + print a save hint if missing. Progress on stderr, value on stdout.
