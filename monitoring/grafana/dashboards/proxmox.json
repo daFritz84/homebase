@@ -1287,12 +1287,8 @@
       {
         "current": {
           "selected": true,
-          "text": [
-            "fafnir"
-          ],
-          "value": [
-            "fafnir"
-          ]
+          "text": "fafnir",
+          "value": "fafnir"
         },
         "datasource": {
           "type": "prometheus",
@@ -1300,8 +1296,8 @@
         },
         "definition": "label_values(cpustat_idle{object=\"nodes\"},host)",
         "hide": 0,
-        "includeAll": true,
-        "multi": true,
+        "includeAll": false,
+        "multi": false,
         "name": "node",
         "options": [],
         "query": {
@@ -1317,12 +1313,8 @@
       {
         "current": {
           "selected": true,
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
+          "text": "Homebase",
+          "value": "Homebase"
         },
         "datasource": {
           "type": "prometheus",
@@ -1330,8 +1322,8 @@
         },
         "definition": "label_values(system_cpu{object=~\"lxc|qemu\", nodename=~\"$node\"},host)",
         "hide": 0,
-        "includeAll": true,
-        "multi": true,
+        "includeAll": false,
+        "multi": false,
         "name": "guest",
         "options": [],
         "query": {
