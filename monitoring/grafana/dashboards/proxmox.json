@@ -1285,7 +1285,15 @@
   "templating": {
     "list": [
       {
-        "current": {},
+        "current": {
+          "selected": true,
+          "text": [
+            "fafnir"
+          ],
+          "value": [
+            "fafnir"
+          ]
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "victoriametrics"
@@ -1307,7 +1315,15 @@
         "type": "query"
       },
       {
-        "current": {},
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "victoriametrics"
