@@ -75,9 +75,10 @@ import re
 
 def upstream(v):
     # "1:6.12.44-1" / "6.12.44+deb13-amd64" -> "6.12.44" (strip epoch, cut
-    # at the first '-' or '+').
+    # at the first '-' or '+'). maxsplit as kwarg: positional is deprecated
+    # in Python 3.13 (server trixie) and warns into the journal.
     v = v.split(':', 1)[-1]
-    return re.split(r'[-+]', v, 1)[0]
+    return re.split(r'[-+]', v, maxsplit=1)[0]
 
 def vkey(v):
     return tuple(int(x) for x in v.split('.') if x.isdigit())
