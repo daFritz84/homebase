@@ -202,6 +202,47 @@ sudo loginctl enable-linger USERNAME
 loginctl show-user USERNAME | grep Linger
 ```
 
+## Unattended security updates
+
+Policy (user decision 2026-12-05): **security-only auto-apply, no auto-reboot.**
+Debian security updates are ABI-stable and safe for the podman stack; feature/point
+updates stay the manual monthly layer (see
+[operations.md](operations.md) "OS (Debian) updates"). Kernel updates surface as
+`apt_reboot_required` -> Telegram (the reboot is a human decision).
+
+Source of truth: `host/apt/` (drop-ins) + `host/install-os-updates.sh` (installer).
+Run on the server as `chef` (uses sudo):
+
+```bash
+cd ~/src/homebase/host && ./install-os-updates.sh
+```
+
+What it installs:
+
+- `unattended-upgrades` with `50unattended-upgrades` **replaced** by the repo file
+  (Debian-Security origins only, `Automatic-Reboot "false"`, kernel removal +
+  autoclean so `/boot` cannot fill).
+- `20auto-upgrades` — drives the root `apt-daily.timer` (daily cache refresh) and
+  `apt-daily-upgrade.timer` (nightly security apply).
+- `needrestart` in report-only mode (`$nrconf{restart} = 'l'`) — lists services
+  needing a restart after apt, restarts nothing.
+
+Verify (must list ONLY security-origin packages, and no reboot):
+
+```bash
+sudo unattended-upgrade --dry-run --debug | grep -iE 'allowed|whitelist'
+systemctl list-timers apt-daily*.timer
+```
+
+Observability: `monitoring/export-apt-stats.sh` (textfile, every 6h) exposes
+`apt_updates_available` / `apt_reboot_required` / cache freshness; alerts in
+`monitoring/vmalert/rules/updates.yml`. Enable the timer after node-exporter runs:
+
+```bash
+cd ~/src/homebase/systemd && ./install-user-units.sh
+systemctl --user enable --now apt-stats-export.timer
+```
+
 ## Firewall
 
 **ufw**
@@ -445,3 +486,45 @@ mount | grep -c cifs                                        # 2 (visible via rsh
 
 Troubleshooting (NAS offline, credential rotation, mDNS/firewalld):
 [operations.md](operations.md) "NAS media mounts".
+
+## Proxmox host (fafnir) OS updates
+
+fafnir (the Proxmox VE hypervisor, .200) is Debian too and gets the same
+security-only, no-auto-reboot policy — plus the repo swap an unlicensed PVE
+needs. Source of truth: `host/pve/` + the shared `host/apt/` drop-ins.
+
+From the homebase VM (chef), copy the `host/` tree and run as root on fafnir.
+`rm -rf` FIRST: scp into an existing directory NESTS the copy
+(`/root/homebase-host/host/...`), and the re-run would then silently install
+the stale first copy's drop-ins:
+
+```bash
+ssh root@fafnir 'rm -rf /root/homebase-host'
+scp -r ~/src/homebase/host root@fafnir:/root/homebase-host
+ssh root@fafnir 'bash /root/homebase-host/pve/install-fafnir-os-updates.sh'
+```
+
+What it installs:
+
+- `pve-enterprise` repo disabled, `pve-no-subscription` enabled (unlicensed PVE).
+- `unattended-upgrades`: Debian-Security origins ONLY — PVE repo packages
+  (`pve-manager`, `pve-proxy`, Ceph) stay manual; a PVE update is a human call.
+- `needrestart` report-only; root `apt-daily*` timers enabled.
+- `fafnir-apt-stats.sh` + a systemd **system** timer (every 6h): fafnir has no
+  scrape, so metrics ride the existing Influx push to the Caddy `:8428`
+  write-only gate (firewalld source-restricted to .200) —
+  `apt_updates_available{host="fafnir",component="security"|"main"|"pve"}`,
+  `apt_reboot_required{host="fafnir"}`, cache freshness.
+
+Verify:
+
+```bash
+ssh root@fafnir 'systemctl list-timers fafnir-apt-stats.timer apt-daily*.timer'
+# metric lands in VM (from the server, via the bridge — hairpin to .249:8428 is
+# firewalld-rejected):
+podman run --rm --network caddy-proxy curl \
+  'http://victoriametrics:8428/api/v1/export?match[]=apt_updates_available'
+```
+
+Kernel reboots of fafnir take **all VMs down** — the `AptRebootRequired` alert is
+a scheduling prompt, never an action (docs/operations.md "OS (Debian) updates").

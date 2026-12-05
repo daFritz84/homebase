@@ -138,6 +138,71 @@
       "id": 900,
       "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
       "options": { "mode": "markdown", "content": "## [Overview](https://grafana.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40)  ·  [Network](https://grafana.sseifried.link/public-dashboards/fc6bb6b083c04cf4bbc3bd8aa166cedc)  ·  [Proxmox](https://grafana.sseifried.link/public-dashboards/ac123c8444ee4a72a0683a0b9743a6be)" }
+    },
+    {
+      "type": "text",
+      "id": 902,
+      "gridPos": { "h": 2, "w": 24, "x": 0, "y": 28 },
+      "options": { "mode": "markdown", "content": "## OS updates (Debian — security auto, feature/PVE manual, reboot alert-only)" }
+    },
+    {
+      "type": "stat",
+      "title": "Security pending (>0 for 48h = auto-apply broken)",
+      "id": 14,
+      "gridPos": { "h": 4, "w": 5, "x": 0, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "victoriametrics" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "label_replace(apt_updates_available{component=\"security\"}, \"host\", \"homebase\", \"host\", \"\")", "legendFormat": "{{host}}" } ]
+    },
+    {
+      "type": "stat",
+      "title": "Feature/PVE pending (monthly manual layer)",
+      "id": 15,
+      "gridPos": { "h": 4, "w": 5, "x": 5, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "victoriametrics" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "label_replace(sum by (host) (apt_updates_available{component=~\"main|pve\"}), \"host\", \"homebase\", \"host\", \"\")", "legendFormat": "{{host}}" } ]
+    },
+    {
+      "type": "stat",
+      "title": "Reboot required",
+      "id": 16,
+      "gridPos": { "h": 4, "w": 5, "x": 10, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "victoriametrics" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "fieldConfig": { "defaults": { "mappings": [ { "type": "value", "options": { "0": { "text": "OK", "color": "green" }, "1": { "text": "REBOOT", "color": "red" } } } ], "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "label_replace(apt_reboot_required, \"host\", \"homebase\", \"host\", \"\")", "legendFormat": "{{host}}" } ]
+    },
+    {
+      "type": "stat",
+      "title": "Last package apply (VM)",
+      "id": 17,
+      "gridPos": { "h": 4, "w": 5, "x": 15, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "victoriametrics" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "s", "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 2592000 }, { "color": "red", "value": 5184000 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "time() - apt_dpkg_last_apply_timestamp_seconds" } ]
+    },
+    {
+      "type": "stat",
+      "title": "New stable available",
+      "id": 18,
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "victoriametrics" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "fieldConfig": { "defaults": { "mappings": [ { "type": "value", "options": { "0": { "text": "current", "color": "green" }, "1": { "text": "NEW", "color": "yellow" } } } ], "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 1 } ] } }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "debian_new_stable_available" } ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Pending updates by host/component",
+      "id": 19,
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 34 },
+      "datasource": { "type": "prometheus", "uid": "victoriametrics" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "label_replace(apt_updates_available, \"host\", \"homebase\", \"host\", \"\")", "legendFormat": "{{host}} {{component}}" } ]
     }
   ]
 }

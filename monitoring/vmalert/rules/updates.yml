@@ -1,0 +1,115 @@
+---
+# vmalert rules — Debian OS update state (apt_* / debian_* series).
+# Sources: the VM textfile exporter monitoring/export-apt-stats.sh (scrape
+# job "node") and the fafnir influx push host/pve/fafnir-apt-stats.sh
+# (host="fafnir", no job label). Runbook: docs/operations.md
+# "OS (Debian) updates".
+#
+# Policy (locked 2026-12-05): security-only auto-apply, reboots alert-only.
+# A nonzero security count for 48h therefore means unattended-upgrades is
+# BROKEN, not that updates are pending by design.
+#
+# Per-host staleness split is mandatory: an unscoped absent_over_time over
+# both hosts' series is satisfied when ONE host is alive, so a dead exporter
+# on the other is invisible — hence job="node" (VM) vs host="fafnir" rules.
+groups:
+  - name: updates
+    rules:
+      - alert: AptSecurityPending
+        expr: apt_updates_available{component="security"} > 0
+        for: 48h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Security updates unapplied: {{ $labels.instance }}{{ $labels.host }}"
+          description: >-
+            security-origin packages pending 48h — unattended-upgrades is
+            broken (sudo unattended-upgrade --dry-run --debug;
+            journalctl -u apt-daily-upgrade.service)
+      - alert: AptFeaturePending
+        expr: apt_updates_available{component="main"} > 0
+        for: 14d
+        labels:
+          severity: warning
+        annotations:
+          summary: "Feature updates pending: {{ $labels.instance }}{{ $labels.host }}"
+          description: >-
+            main-origin packages pending 14d — run the monthly manual layer
+            (docs/operations.md "OS (Debian) updates")
+      - alert: AptPvePending
+        expr: apt_updates_available{component="pve"} > 0
+        for: 14d
+        labels:
+          severity: warning
+        annotations:
+          summary: "PVE package updates pending on fafnir"
+          description: >-
+            pve repo packages pending 14d — PVE updates are the manual layer
+            (pve-manager/pve-proxy restarts are a human call;
+            docs/operations.md "OS (Debian) updates")
+      - alert: AptRebootRequired
+        expr: apt_reboot_required == 1
+        for: 24h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Reboot required: {{ $labels.instance }}{{ $labels.host }}"
+          description: >-
+            running kernel older than newest installed kernel for 24h —
+            schedule the manual reboot (docs/operations.md "OS (Debian)
+            updates"); critical after 14d
+      - alert: AptRebootRequiredStale
+        expr: apt_reboot_required == 1
+        for: 14d
+        labels:
+          severity: critical
+        annotations:
+          summary: "Reboot pending 14d: {{ $labels.instance }}{{ $labels.host }}"
+          description: >-
+            kernel CVEs sit unpatched in the running kernel — reboot now
+            (VM: stack returns unattended; fafnir: all VMs down, schedule)
+      - alert: AptCacheStale
+        expr: >-
+          time() - apt_cache_last_update_timestamp_seconds > 36*3600
+        for: 6h
+        labels:
+          severity: warning
+        annotations:
+          summary: "apt cache stale: {{ $labels.instance }}{{ $labels.host }}"
+          description: >-
+            no apt update in 36h — apt-daily.timer dead, the pending counts
+            are stale (systemctl status apt-daily.timer)
+      - alert: AptMetricsStale
+        expr: >-
+          absent_over_time(apt_updates_available{job="node",component="security"}[24h])
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "VM apt exporter dead (no apt_ series 24h)"
+          description: >-
+            homebase textfile exporter silent — check systemctl --user
+            status apt-stats-export.timer + journalctl --user
+            -u apt-stats-export.service; node_exporter textfile dir
+      - alert: AptPushStale
+        expr: >-
+          absent_over_time(apt_updates_available{host="fafnir",component="security"}[24h])
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "fafnir apt push dead (no apt_ series 24h)"
+          description: >-
+            fafnir push exporter silent — check systemctl status
+            fafnir-apt-stats.timer on fafnir + the Caddy :8428 gate /
+            firewalld rich rule (same path as ProxmoxMetricsStale)
+      - alert: DebianNewStableAvailable
+        expr: debian_new_stable_available == 1
+        for: 24h
+        labels:
+          severity: warning
+        annotations:
+          summary: "New Debian stable available ({{ $labels.codename }})"
+          description: >-
+            stable codename moved past the installed one — the 13->14 class
+            of major-upgrade decision, plan it (docs/host-setup.md)

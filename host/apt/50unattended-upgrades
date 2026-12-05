@@ -1,0 +1,38 @@
+// Managed by the homebase repo: host/apt/50unattended-upgrades
+// (installed by host/install-os-updates.sh, which REPLACES the package-shipped
+// file — edit the repo file, never /etc/apt/apt.conf.d/50unattended-upgrades).
+//
+// Security-only policy (user decision 2026-12-05, docs/host-setup.md
+// "Unattended security updates"): only Debian-Security origins are applied
+// unattended. Feature/point updates stay the manual monthly layer
+// (docs/operations.md "OS (Debian) updates").
+//
+// No auto-reboot (locked decision): kernel updates surface as
+// apt_reboot_required -> Telegram (monitoring/vmalert/rules/updates.yml);
+// the reboot stays a human decision.
+
+Unattended-Upgrade::Allowed-Origins {
+    "origin=Debian,codename=${distro_codename}-security";
+    "origin=Debian,codename=${distro_codename},label=Debian-Security";
+};
+
+// Nothing pinned today (the stack runs in containers; the host runs
+// node-exporter, restic, rclone). Keep the block so a future pin has a home.
+Unattended-Upgrade::Package-Blacklist {
+};
+
+// Keep /boot from filling: drop old kernels + unused deps after upgrades.
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
+
+// No auto-reboot. The time below is inert (kept so flipping the flag above is
+// a one-line change, weekly window 04:00).
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+
+// No mail (Telegram is the notification path); log to the journal.
+Unattended-Upgrade::Mail "";
+Unattended-Upgrade::MailReport "never";
+Unattended-Upgrade::SyslogEnable "true";
+
+Unattended-Upgrade::DevRelease "false";

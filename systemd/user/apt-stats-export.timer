@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the apt update-state exporter every 6h (feeds node_exporter textfile)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=6h
+
+[Install]
+WantedBy=timers.target
