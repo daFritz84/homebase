@@ -58,7 +58,7 @@ import re
 
 def upstream(v):
     v = v.split(':', 1)[-1]
-    return re.split(r'[-+]', v, 1)[0]
+    return re.split(r'[-+]', v, maxsplit=1)[0]
 
 def vkey(v):
     return tuple(int(x) for x in v.split('.') if x.isdigit())
