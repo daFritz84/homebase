@@ -4,7 +4,7 @@
   "tags": ["homebase", "gitops"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 100,
   "editable": true,
   "refresh": "30s",
   "time": { "from": "now-24h", "to": "now" },
