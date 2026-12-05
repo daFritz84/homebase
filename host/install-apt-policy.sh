@@ -39,6 +39,13 @@ echo "[*] Installing apt drop-ins from git (REPLACES package-shipped files)"
 echo "[*] Enabling the root apt-daily timers (cache refresh + unattended run)"
 "${SUDO[@]}" systemctl enable --now apt-daily.timer apt-daily-upgrade.timer
 
-echo "[*] Self-test: dry-run (debug output shows the origin decisions)"
-"${SUDO[@]}" unattended-upgrade --dry-run --debug 2>&1 | \
-  grep -E 'allowed|Whitelist|blacklist|not allowed' | head -40 || true
+echo "[*] Self-test: dry-run (must PARSE; a config parse error is fatal)"
+# Capture, then gate: the old pipeline (grep | head || true) swallowed the
+# 2026-12-05 "Unable to parse Allowed-Origins" crash and reported success.
+out="$("${SUDO[@]}" unattended-upgrade --dry-run --debug 2>&1 || true)"
+if printf '%s' "${out}" | grep -qiE 'unable to parse|traceback|not enough values'; then
+  printf '%s\n' "${out}" | grep -iE 'unable to parse|traceback|not enough values' | head -5
+  echo "[ERR] unattended-upgrade cannot parse the drop-ins — fix host/apt/ and re-run"
+  exit 1
+fi
+printf '%s\n' "${out}" | grep -iE 'allowed|whitelist|blacklist|not allowed' | head -40 || true
