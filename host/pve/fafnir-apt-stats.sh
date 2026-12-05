@@ -100,11 +100,14 @@ if vers:
     if vkey(newest) > vkey(running):
         reboot = 1
 
-print('apt_updates_available,host=fafnir,component=security %d' % security)
-print('apt_updates_available,host=fafnir,component=main %d' % main)
-print('apt_updates_available,host=fafnir,component=pve %d' % pve)
-print('apt_reboot_required,host=fafnir %d' % reboot)
-print('apt_cache_last_update_timestamp_seconds,host=fafnir %s' % os.environ['STAMP'])
+# -influxSkipSingleField on the VM skips the FIELD KEY: lines must be
+# "measurement,tag=v key=value ts" — a bare value is rejected with
+# "missing field value" (HTTP 400, probed 2026-12-05).
+print('apt_updates_available,host=fafnir,component=security value=%d' % security)
+print('apt_updates_available,host=fafnir,component=main value=%d' % main)
+print('apt_updates_available,host=fafnir,component=pve value=%d' % pve)
+print('apt_reboot_required,host=fafnir value=%d' % reboot)
+print('apt_cache_last_update_timestamp_seconds,host=fafnir value=%s' % os.environ['STAMP'])
 PY
 )"
 
