@@ -11,15 +11,15 @@
 // apt_reboot_required -> Telegram (monitoring/vmalert/rules/updates.yml);
 // the reboot stays a human decision.
 
-// Double-colon section header REQUIRED for the origin=/codename= entry
-// syntax: with the legacy single-colon header, unattended-upgrades parses
-// entries with s.split() and crashes ("Unable to parse
-// Unattended-Upgrade::Allowed-Origins ... not enough values to unpack" —
-// observed on the server 2026-12-05, which silently killed the nightly
-// security runs).
-Unattended-Upgrade::Allowed-Origins:: {
-    "origin=Debian,codename=${distro_codename}-security";
-    "origin=Debian,codename=${distro_codename},label=Debian-Security";
+// LEGACY entry syntax REQUIRED: the server runs unattended-upgrades 2.12
+// (Debian 13's version), whose parser splits entries on ':' into
+// distro_id:distro_codename. The newer "origin=...,codename=..." syntax
+// crashes it ("Unable to parse Allowed-Origins ... not enough values to
+// unpack" — observed 2026-12-05, silently killing the nightly security
+// runs). "${distro_id}:${distro_codename}-security" = the security suite
+// ONLY (feature/point updates stay the manual layer).
+Unattended-Upgrade::Allowed-Origins {
+    "${distro_id}:${distro_codename}-security";
 };
 
 // Nothing pinned today (the stack runs in containers; the host runs
