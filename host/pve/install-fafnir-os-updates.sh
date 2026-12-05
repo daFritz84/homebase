@@ -14,7 +14,7 @@ set -euo pipefail
 ## apt_reboot_required{host="fafnir"} -> Telegram.
 ##
 ## Run as ROOT on fafnir. The script needs the repo's host/ tree next to it
-## (apt drop-ins in ../apt/, shared installer alongside), so from the
+## (apt drop-ins in ../apt/, shared installer in the parent dir), so from the
 ## homebase VM (chef) — rm -rf FIRST, scp into an existing directory NESTS
 ## the copy and the re-run would silently install the stale first copy:
 ##   ssh root@fafnir 'rm -rf /root/homebase-host'
@@ -27,8 +27,8 @@ cd "$(dirname "$(readlink -f "$0")")"
 command -v apt-get >/dev/null || { echo "[ERR] not a Debian/apt host"; exit 1; }
 [ -f ../apt/50unattended-upgrades ] || {
   echo "[ERR] ../apt/ drop-ins not found — copy the repo host/ tree first (see header)"; exit 1; }
-[ -f install-apt-policy.sh ] || {
-  echo "[ERR] install-apt-policy.sh not found next to this script"; exit 1; }
+[ -f ../install-apt-policy.sh ] || {
+  echo "[ERR] ../install-apt-policy.sh not found — copy the repo host/ tree first (see header)"; exit 1; }
 
 . /etc/os-release
 CODENAME="${VERSION_CODENAME}"
@@ -86,7 +86,7 @@ fi
 
 # Shared sequence: unattended-upgrades (security-only origins), needrestart
 # report-only, apt-daily timers, dry-run self-test — identical to the VM.
-bash install-apt-policy.sh ../apt nosudo
+bash ../install-apt-policy.sh ../apt nosudo
 
 echo "[*] Installing the fafnir-apt-stats push exporter + system timer"
 install -m 0755 fafnir-apt-stats.sh /usr/local/bin/fafnir-apt-stats.sh
