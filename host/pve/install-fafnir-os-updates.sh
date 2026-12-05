@@ -53,25 +53,37 @@ for f in pve-enterprise.sources pve-enterprise.list pve-no-subscription.sources;
 done
 echo "[*] Originals backed up to ${BK}"
 
+# Idempotent for a PRE-MIGRATED host (fafnir 2026-12-05: enterprise fully
+# commented, no-subscription in proxmox.sources). Appending "Enabled: no" to
+# a comment-only .sources file creates a Types-less stanza that breaks ALL
+# of apt ("Malformed stanza 1 ... (type)"), and writing our repo file next
+# to an existing no-subscription entry duplicates the suite.
 if [ -f /etc/apt/sources.list.d/pve-enterprise.sources ]; then
-  if grep -q '^Enabled: no' /etc/apt/sources.list.d/pve-enterprise.sources; then
+  PES=/etc/apt/sources.list.d/pve-enterprise.sources
+  if ! grep -q '^[[:space:]]*Types:' "${PES}"; then
+    echo "[*] pve-enterprise.sources fully commented (already disabled)"
+  elif grep -q '^Enabled: no' "${PES}"; then
     echo "[*] pve-enterprise.sources already disabled"
   else
-    sed -i 's/^Enabled: yes/Enabled: no/' /etc/apt/sources.list.d/pve-enterprise.sources
-    grep -q '^Enabled:' /etc/apt/sources.list.d/pve-enterprise.sources || \
-      printf 'Enabled: no\n' >> /etc/apt/sources.list.d/pve-enterprise.sources
+    sed -i 's/^Enabled: yes/Enabled: no/' "${PES}"
+    grep -q '^Enabled:' "${PES}" || printf 'Enabled: no\n' >> "${PES}"
   fi
 fi
 if [ -f /etc/apt/sources.list.d/pve-enterprise.list ]; then
   sed -i 's/^deb /# deb /' /etc/apt/sources.list.d/pve-enterprise.list
 fi
-cat > /etc/apt/sources.list.d/pve-no-subscription.sources <<EOF
+if grep -rqs '^[[:space:]]*Components:[[:space:]]*pve-no-subscription' \
+     /etc/apt/sources.list.d/*.sources; then
+  echo "[*] pve-no-subscription repo already present (not writing our own file)"
+else
+  cat > /etc/apt/sources.list.d/pve-no-subscription.sources <<EOF
 Types: deb
 URIs: http://download.proxmox.com/debian/pve
 Suites: ${CODENAME}
 Components: pve-no-subscription
 Signed-by: ${KEYRING}
 EOF
+fi
 
 # Validate the swap; on failure restore the originals so fafnir's apt is
 # never left in the broken half-swapped state (review 2026-12-05).
