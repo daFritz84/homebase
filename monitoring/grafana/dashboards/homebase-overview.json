@@ -4,7 +4,7 @@
   "tags": ["homebase", "gitops"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 100,
+  "version": 101,
   "editable": true,
   "refresh": "30s",
   "time": { "from": "now-24h", "to": "now" },
@@ -151,7 +151,7 @@
       "id": 14,
       "gridPos": { "h": 4, "w": 5, "x": 0, "y": 30 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "textMode": "value_and_name", "orientation": "vertical" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "textMode": "value", "orientation": "horizontal", "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" } },
       "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
       "targets": [ { "refId": "A", "expr": "label_replace(apt_updates_available{component=\"security\"}, \"host\", \"homebase\", \"host\", \"\")", "legendFormat": "{{host}}" } ]
     },
@@ -161,7 +161,7 @@
       "id": 15,
       "gridPos": { "h": 4, "w": 5, "x": 5, "y": 30 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "textMode": "value_and_name", "orientation": "vertical" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "textMode": "value", "orientation": "horizontal", "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" } },
       "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 1 } ] } }, "overrides": [] },
       "targets": [ { "refId": "A", "expr": "label_replace(sum by (host) (apt_updates_available{component=~\"main|pve\"}), \"host\", \"homebase\", \"host\", \"\")", "legendFormat": "{{host}}" } ]
     },
@@ -171,7 +171,7 @@
       "id": 16,
       "gridPos": { "h": 4, "w": 5, "x": 10, "y": 30 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "textMode": "value_and_name", "orientation": "vertical" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "textMode": "value", "orientation": "horizontal", "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" } },
       "fieldConfig": { "defaults": { "mappings": [ { "type": "value", "options": { "0": { "text": "OK", "color": "green" }, "1": { "text": "REBOOT", "color": "red" } } } ], "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } }, "overrides": [] },
       "targets": [ { "refId": "A", "expr": "label_replace(apt_reboot_required, \"host\", \"homebase\", \"host\", \"\")", "legendFormat": "{{host}}" } ]
     },
