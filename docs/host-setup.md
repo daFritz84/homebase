@@ -221,7 +221,13 @@ What it installs:
 
 - `unattended-upgrades` with `50unattended-upgrades` **replaced** by the repo file
   (Debian-Security origins only, `Automatic-Reboot "false"`, kernel removal +
-  autoclean so `/boot` cannot fill).
+  autoclean so `/boot` cannot fill). Origins go in
+  `Unattended-Upgrade::Origins-Pattern`, **not** `Allowed-Origins`: on trixie the
+  security suite is `stable-security` while `${distro_codename}` expands to
+  `trixie`, so the legacy `${distro_id}:${distro_codename}-security` entry
+  fnmatches NOTHING — zero security updates applied, silently (verified
+  2026-12-05 against the live matcher; the `origin=...` syntax inside
+  `Allowed-Origins` crashes its `:`-splitting parser).
 - `20auto-upgrades` — drives the root `apt-daily.timer` (daily cache refresh) and
   `apt-daily-upgrade.timer` (nightly security apply).
 - `needrestart` in report-only mode (`$nrconf{restart} = 'l'`) — lists services

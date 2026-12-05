@@ -581,6 +581,18 @@ Metrics: `apt_*` series from the VM textfile exporter
 (`host/pve/fafnir-apt-stats.sh`); rules `monitoring/vmalert/rules/updates.yml`;
 panels in the Grafana "OS Updates" row.
 
+> **Trixie pitfall (2026-12-05):** the drop-in configures origins via
+> `Unattended-Upgrade::Origins-Pattern`, never `Allowed-Origins`.
+> unattended-upgrades 2.12 splits `Allowed-Origins` entries on `:` and fnmatches
+> them against the SUITE (`archive=`); on trixie the security suite is
+> `stable-security` while `${distro_codename}` expands to `trixie`
+> (`lsb_release -c`), so the shipped legacy entry matches NOTHING — the nightly
+> run silently applies zero security updates (the `AptSecurityPending` alert is
+> the safety net). The `origin=...` syntax inside `Allowed-Origins` crashes the
+> `:` parser. Probe without sudo: load `/usr/bin/unattended-upgrade` via
+> `SourceFileLoader` and print `get_allowed_origins()` +
+> `match_whitelist_string(pat, f)` per `apt_pkg.Cache().file_list` entry.
+
 > **Deploy order (first rollout):** run BOTH host installers and enable BOTH
 > exporters (VM: `host/install-os-updates.sh` + `apt-stats-export.timer`;
 > fafnir: the scp+ssh installer) **before** merging/restarting the monitoring
