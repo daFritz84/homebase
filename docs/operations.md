@@ -629,7 +629,13 @@ sudo apt update && apt list --upgradable
 sudo apt upgrade -y          # feature/point updates; security is already applied
 # fafnir (root) — PVE updates are a human call (pve-manager/pve-proxy restarts):
 apt update && apt list --upgradable
-apt upgrade -y               # includes the pve repo (no-subscription)
+pveupgrade                   # PVE 8.2+ wrapper: apt dist-upgrade + PVE
+                             # pre/post-upgrade checks (repo config, cluster,
+                             # boot loader, service restarts). PVE must be
+                             # updated with dist-upgrade, NOT plain upgrade —
+                             # upgrade holds back PVE meta-package dependency
+                             # changes and can leave PVE half-upgraded.
+                             # (PVE < 8.2: apt dist-upgrade -y manually.)
 ```
 
 ### Reboot (when `AptRebootRequired` fires)
