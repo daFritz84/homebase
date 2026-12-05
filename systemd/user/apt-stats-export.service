@@ -1,0 +1,14 @@
+[Unit]
+Description=Export Debian apt update state to the node_exporter textfile collector
+Documentation=file:///home/chef/src/homebase/docs/operations.md
+# Reads the apt cache as chef (no sudo) and writes apt.prom to the
+# node_exporter textfile dir: pending security/main counts, reboot-required,
+# cache freshness, new-stable-available (alerts: vmalert rules/updates.yml).
+
+[Service]
+Type=oneshot
+# Generous bound: a fat pending set + the deb.debian.org probe can outlast
+# the 90s default; a killed oneshot leaves the previous apt.prom frozen and
+# alert-blind (review 2026-12-05).
+TimeoutStartSec=300
+ExecStart=%h/src/homebase/monitoring/export-apt-stats.sh

@@ -3,6 +3,7 @@
 Day-2 tasks: keeping the stack up to date, backing up irreplaceable data, and the open roadmap.
 
 - [Stack Update Procedure](#stack-update-procedure)
+- [OS (Debian) updates](#os-debian-updates)
 - [Appstore as Inspiration](#appstore-as-inspiration)
 
 ## Stack Update Procedure
@@ -557,6 +558,101 @@ podman logs --tail=50 cloudflared_cloudflared_1
 ```bash
 podman image prune -a
 ```
+
+## OS (Debian) updates
+
+The Debian layer under the pods, on both Debian hosts (homebase VM + fafnir).
+Policy (user decision 2026-12-05): **security-only auto-apply, reboots
+alert-only** — installed by `host/install-os-updates.sh` (VM) and
+`host/pve/install-fafnir-os-updates.sh` (fafnir), see
+[host-setup.md](host-setup.md) "Unattended security updates" /
+"Proxmox host (fafnir) OS updates".
+
+Three layers, each with exactly one owner:
+
+| Layer | Owner | Notification |
+| --- | --- | --- |
+| Security updates | `unattended-upgrades` (nightly, Debian-Security origins only) | `AptSecurityPending` (>48h = auto-apply BROKEN, not pending) |
+| Feature/point/PVE updates | **manual, monthly** (below) | `AptFeaturePending` / `AptPvePending` (14d) |
+| Kernel reboot | **manual, human-scheduled** (no auto-reboot) | `AptRebootRequired` (24h warn) → `AptRebootRequiredStale` (14d critical) |
+
+Metrics: `apt_*` series from the VM textfile exporter
+(`monitoring/export-apt-stats.sh`, 6h) and the fafnir influx push
+(`host/pve/fafnir-apt-stats.sh`); rules `monitoring/vmalert/rules/updates.yml`;
+panels in the Grafana "OS Updates" row.
+
+> **Deploy order (first rollout):** run BOTH host installers and enable BOTH
+> exporters (VM: `host/install-os-updates.sh` + `apt-stats-export.timer`;
+> fafnir: the scp+ssh installer) **before** merging/restarting the monitoring
+> unit. `updates.yml` hot-loads on the monitoring restart, and
+> `AptMetricsStale`/`AptPushStale` (`absent_over_time(...[24h]) for: 1h`)
+> fire ~1h later while the exporters are still missing — expected during
+> rollout, silence them until both hosts report.
+
+### Disable / rollback
+
+- **VM:** `sudo systemctl disable --now apt-daily.timer apt-daily-upgrade.timer`
+  (Debian default is enabled — only disable if you want no periodic apt),
+  remove `/etc/apt/apt.conf.d/50unattended-upgrades`
+  `/etc/apt/apt.conf.d/20auto-upgrades`
+  `/etc/needrestart/conf.d/90homebase-report-only.conf`,
+  `apt-get remove -y unattended-upgrades needrestart`;
+  `systemctl --user disable --now apt-stats-export.timer` +
+  `rm ~/.local/share/node-exporter/textfile/apt.prom`.
+- **fafnir:** `systemctl disable --now fafnir-apt-stats.timer` +
+  `rm /etc/systemd/system/fafnir-apt-stats.{service,timer}
+  /usr/local/bin/fafnir-apt-stats.sh`; repo: re-enable
+  `pve-enterprise.sources` (`Enabled: yes`) / remove
+  `pve-no-subscription.sources` (the installer's pre-swap originals are in
+  `/root/homebase-repo-backup-*`); remove the two apt drop-ins + the
+  needrestart conf as on the VM.
+- **monitoring:** `rm monitoring/vmalert/rules/updates.yml` (hot-reload
+  drops the group), revert the dashboard row, `git pull` on the server.
+
+### Monthly manual layer
+
+```bash
+# VM (chef):
+sudo apt update && apt list --upgradable
+sudo apt upgrade -y          # feature/point updates; security is already applied
+# fafnir (root) — PVE updates are a human call (pve-manager/pve-proxy restarts):
+apt update && apt list --upgradable
+apt upgrade -y               # includes the pve repo (no-subscription)
+```
+
+### Reboot (when `AptRebootRequired` fires)
+
+Kernel compare: running `uname -r` vs newest installed kernel (incl.
+`pve-kernel-*` on fafnir — PVE kernels only *Provide* `linux-image-*`).
+
+```bash
+# VM: the stack returns unattended (linger + user units + caddy-proxy gate):
+sudo reboot
+# verify after boot:
+systemctl --user list-units 'podman-compose@*' --state=active
+podman ps
+# + blackbox probes green and the AptRebootRequired alert resolved in Telegram
+
+# fafnir: ALL VMs go down — schedule it, drain first (VMs stop/start with the
+# host if configured), then:
+reboot
+# verify: fafnir up (proxmox metrics return), homebase VM up (stack probes
+# green), fafnir's AptRebootRequired resolved.
+```
+
+`needrestart` (report-only) lists userspace services needing a restart after
+apt runs (journalctl / apt output); restart them with plain
+`systemctl restart <unit>` — the podman stack is covered by the podman
+runbook above, not by needrestart.
+
+### Alert triage
+
+| Alert | Meaning | Action |
+| --- | --- | --- |
+| `AptSecurityPending` | unattended-upgrades broken | `sudo unattended-upgrade --dry-run --debug`, `journalctl -u apt-daily-upgrade.service` |
+| `AptCacheStale` | apt-daily.timer dead → counts are stale | `systemctl status apt-daily.timer` |
+| `AptMetricsStale` / `AptPushStale` | VM exporter / fafnir push silent | `systemctl --user status apt-stats-export.timer` (VM) / `systemctl status fafnir-apt-stats.timer` + the :8428 gate (fafnir) |
+| `DebianNewStableAvailable` | new stable codename (13→14 class) | plan the major upgrade, [host-setup.md](host-setup.md) |
 
 ## TLS Certificates
 

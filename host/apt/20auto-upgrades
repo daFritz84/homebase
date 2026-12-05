@@ -1,0 +1,12 @@
+// Managed by the homebase repo: host/apt/20auto-upgrades
+// (installed by host/install-os-updates.sh). Drives the root apt-daily /
+// apt-daily-upgrade systemd timers: daily cache refresh + security-only
+// unattended upgrade (origins in 50unattended-upgrades) + weekly autoclean.
+APT::Periodic::Update-Package-Lists "1";
+// "0" is apt's built-in default (periodic download stage disabled) — kept
+// as an explicit policy statement, mirroring Automatic-Reboot-Time in
+// 50unattended-upgrades.
+APT::Periodic::Download-And-Upgradeable-Packages "0";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+APT::Periodic::Verbose "0";
