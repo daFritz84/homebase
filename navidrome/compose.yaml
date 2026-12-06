@@ -56,8 +56,10 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
-    devices:
-      - /dev/fuse
+    # NO `devices: /dev/fuse`: podman auto-creates a devfuse instance owned by
+    # the container's user namespace; passing the HOST /dev/fuse makes the
+    # kernel reject the mount (EPERM — the FUSE connection belongs to the host
+    # userns). Verified 2026-12-06.
     env_file: .env.secret
     environment:
       ND_ENFORCENONROOTUSER: "true"
