@@ -50,7 +50,7 @@ homeassistant:
 # relay), so the proxy source is the host loopback. .storage is covered by
 # ./backup-ha-config.sh.
 
-# SSO via Authelia OIDC (vendored hass-oidc-auth v1.2.1 in custom_components/
+# SSO via Authelia OIDC (vendored hass-oidc-auth v1.4.0 in custom_components/
 # auth_oidc/ — pinned, review the diff on every version bump). HA is a native
 # OIDC client (like Homepage), NOT walled by Caddy forward_auth: the client is
 # registered in authelia/config/configuration.yml (confidential + PKCE S256);

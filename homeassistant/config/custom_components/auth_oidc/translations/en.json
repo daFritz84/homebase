@@ -43,7 +43,8 @@
         "title": "User Linking Options",
         "description": "Configure how OIDC users are linked to existing Home Assistant users.\n\n**⚠️ Important Security Information:**\n\n**User Linking Disabled (Recommended):** New OIDC accounts are created for each user. This is the most secure option.\n\n**User Linking Enabled:** OIDC users can be linked to existing Home Assistant users by username. **This has security implications:**\n- If someone can guess or obtain a Home Assistant username, they might gain access to that account\n- Only enable this if you're migrating from local Home Assistant accounts to OIDC\n- You can disable this later if needed",
         "data": {
-          "enable_user_linking": "Enable automatic user linking (⚠️ Security Risk)"
+          "enable_user_linking": "Enable automatic user linking (⚠️ Security Risk)",
+          "require_existing_user": "Prevent creation of new Home Assistant users"
         }
       },
       "finalize": {
@@ -53,7 +54,7 @@
       },
       "reconfigure": {
         "title": "Reconfigure OIDC Authentication",
-        "description": "Update your OIDC client credentials for {provider_name}.\n\n**Discovery URL:** {discovery_url}\n\n**What you can change:**\n- **Client ID**: Update your application's client identifier\n- **Client Type**: Switch between Public and Confidential client types\n- **Client Secret**: Update or add a client secret (for confidential clients)\n\n**Note:** Changes will be validated against your OIDC provider before being saved. Your existing settings will be preserved if validation fails.\n\n**Security:** For confidential clients, leave the client secret field empty to keep your existing secret unchanged.",
+        "description": "Update your OIDC client credentials for {provider_name}.\n\n**Discovery URL:** {discovery_url}\n\n**What you can change:**\n- **Client ID**: Update your application's client identifier\n- **Client Secret**: Update or add a client secret (for confidential clients). Leave it empty to keep your existing secret.\n\n**Note:** Changes only take effect after a full restart of Home Assistant.",
         "data": {
           "client_id": "Client ID",
           "client_secret": "Client Secret (leave empty to keep current)"
@@ -72,7 +73,7 @@
       "already_configured": "This OIDC provider is already configured.",
       "cannot_connect": "Unable to connect to the OIDC provider.",
       "invalid_discovery": "Invalid discovery document received from the provider.",
-      "reconfigure_successful": "OIDC Authentication has been successfully reconfigured with the updated client credentials.",
+      "reconfigure_restart_required": "The new client credentials are saved. Restart Home Assistant to start using them.",
       "single_instance_allowed": "OIDC Authentication only supports a single configuration. You already have OIDC configured in the UI. To modify your existing configuration, go to Settings > Devices & Services > OIDC Authentication and click 'Configure'. To replace your configuration, first remove the existing one.",
       "yaml_configured": "You are currently using YAML configuration for this integration. To switch to UI configuration, please remove the YAML configuration first. Note that some advanced options configured via YAML may not be available in the UI."
     }
@@ -81,14 +82,21 @@
     "step": {
       "init": {
         "title": "OIDC Authentication Options",
-        "description": "Update configuration options for your {provider_name} OIDC authentication.\n\n**User Linking:** Control how OIDC users are linked to existing Home Assistant accounts (⚠️ security implications).\n\n**Groups Configuration:** Configure role assignment based on group membership from your identity provider.\n\n**Note:** Changes take effect immediately but may require users to log out and back in.",
+        "description": "Update configuration options for your {provider_name} OIDC authentication.\n\n**User Linking:** Control how OIDC users are linked to existing Home Assistant accounts (⚠️ security implications).\n\n**Groups Configuration:** Configure role assignment based on group membership from your identity provider.\n\n**Note:** Changes only take effect after a full restart of Home Assistant.",
         "data": {
           "enable_user_linking": "Enable automatic user linking (⚠️ Security Risk)",
+          "require_existing_user": "Prevent creation of new Home Assistant users",
           "enable_groups": "Enable group-based role assignment",
           "admin_group": "Admin group name",
           "user_group": "User group name (optional - leave empty to allow all authenticated users)"
         }
       }
+    }
+  },
+  "issues": {
+    "proxy_origin_mismatch": {
+      "title": "Your reverse proxy is probably misconfigured, which might break OIDC login.",
+      "description": "Your browser opened `{browser_origin}`, but Home Assistant sees `{seen_origin}`, so OIDC logins will likely fail.\n\nTo fix this, let your reverse proxy pass the original `Host`, `X-Forwarded-Port` and `X-Forwarded-Proto` headers, and add the proxy to `trusted_proxies` in the `http` configuration.\n\nIf you don't recognize the first address, you can ignore this."
     }
   }
 }

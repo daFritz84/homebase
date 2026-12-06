@@ -1,32 +1,41 @@
 """OIDC Client class"""
 
-import urllib.parse
-import logging
-import os
 import base64
 import hashlib
+import logging
+import os
 import ssl
-from typing import Optional
+import urllib.parse
 from functools import partial
-import aiohttp
-from joserfc import jwt, jwk, jws, errors as joserfc_errors
-from homeassistant.core import HomeAssistant
+from typing import Any
 
-from .types import UserDetails
+import aiohttp
+from homeassistant.core import Event, HomeAssistant
+from joserfc import errors as joserfc_errors
+from joserfc import jwk, jws, jwt
+
 from ..config.const import (
-    FEATURES_DISABLE_PKCE,
     CLAIMS_DISPLAY_NAME,
-    CLAIMS_USERNAME,
     CLAIMS_GROUPS,
-    ROLE_ADMINS,
-    ROLE_USERS,
-    NETWORK_TLS_VERIFY,
-    NETWORK_TLS_CA_PATH,
+    CLAIMS_USERNAME,
     DEFAULT_ID_TOKEN_SIGNING_ALGORITHM,
+    FEATURES_DISABLE_PKCE,
+    NETWORK_TLS_CA_PATH,
+    NETWORK_TLS_VERIFY,
+    ROLE_ADMINS,
+    ROLE_READ_ONLY,
+    ROLE_USERS,
 )
+from .types import OIDCFlow, UserDetails, UserRole
 from .validation import validate_url
 
 _LOGGER = logging.getLogger(__name__)
+
+# Seconds before any request to the identity provider is given up
+HTTP_TIMEOUT = 15
+
+# Connection, DNS and timeout errors, and responses that aren't valid JSON
+TRANSPORT_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError)
 
 
 class OIDCClientException(Exception):
@@ -36,8 +45,8 @@ class OIDCClientException(Exception):
 class OIDCDiscoveryInvalid(OIDCClientException):
     "Raised when the discovery document is not found, invalid or otherwise malformed."
 
-    type: Optional[str]
-    details: Optional[dict]
+    type: str | None
+    details: dict | None
 
     def __init__(self, **kwargs):
         self.message = "OIDC Discovery document is invalid"
@@ -65,10 +74,6 @@ class OIDCTokenResponseInvalid(OIDCClientException):
 
 class OIDCJWKSInvalid(OIDCClientException):
     "Raised when the JWKS is invalid or cannot be obtained."
-
-
-class OIDCStateInvalid(OIDCClientException):
-    "Raised when the state for your request cannot be matched against a stored state."
 
 
 class OIDCUserinfoInvalid(OIDCClientException):
@@ -147,7 +152,6 @@ class OIDCDiscoveryClient:
             _LOGGER.warning("Error fetching JWKS: %s", e)
             raise OIDCJWKSInvalid from e
 
-    # pylint: disable=too-many-branches
     async def _validate_discovery_document(self, document):
         """Validates the discovery document."""
 
@@ -182,69 +186,77 @@ class OIDCDiscoveryClient:
                 )
 
         # Verify optional response_modes_supported
-        if "response_modes_supported" in document:
-            if "query" not in document["response_modes_supported"]:
-                _LOGGER.warning(
-                    "Error: Discovery document %s does not support required 'query' "
-                    "response mode, only supports: %s",
-                    self.discovery_url,
-                    document["response_modes_supported"],
-                )
-                raise OIDCDiscoveryInvalid(
-                    type="does_not_support_response_mode",
-                    details={"modes": document["response_modes_supported"]},
-                )
+        if (
+            "response_modes_supported" in document
+            and "query" not in document["response_modes_supported"]
+        ):
+            _LOGGER.warning(
+                "Error: Discovery document %s does not support required 'query' "
+                "response mode, only supports: %s",
+                self.discovery_url,
+                document["response_modes_supported"],
+            )
+            raise OIDCDiscoveryInvalid(
+                type="does_not_support_response_mode",
+                details={"modes": document["response_modes_supported"]},
+            )
 
         # If grant_types_supported is set, should support 'authorization_code'
-        if "grant_types_supported" in document:
-            if "authorization_code" not in document["grant_types_supported"]:
-                _LOGGER.warning(
-                    "Error: Discovery document %s does not support required "
-                    "'authorization_code' grant type, only supports: %s",
-                    self.discovery_url,
-                    document["grant_types_supported"],
-                )
-                raise OIDCDiscoveryInvalid(
-                    type="does_not_support_grant_type",
-                    details={
-                        "required": "authorization_code",
-                        "supported": document["grant_types_supported"],
-                    },
-                )
+        if (
+            "grant_types_supported" in document
+            and "authorization_code" not in document["grant_types_supported"]
+        ):
+            _LOGGER.warning(
+                "Error: Discovery document %s does not support required "
+                "'authorization_code' grant type, only supports: %s",
+                self.discovery_url,
+                document["grant_types_supported"],
+            )
+            raise OIDCDiscoveryInvalid(
+                type="does_not_support_grant_type",
+                details={
+                    "required": "authorization_code",
+                    "supported": document["grant_types_supported"],
+                },
+            )
 
         # If response_types_supported is set, should support 'code'
-        if "response_types_supported" in document:
-            if "code" not in document["response_types_supported"]:
-                _LOGGER.warning(
-                    "Error: Discovery document %s does not support required "
-                    "'code' response type, only supports: %s",
-                    self.discovery_url,
-                    document["response_types_supported"],
-                )
-                raise OIDCDiscoveryInvalid(
-                    type="does_not_support_response_type",
-                    details={
-                        "required": "code",
-                        "supported": document["response_types_supported"],
-                    },
-                )
+        if (
+            "response_types_supported" in document
+            and "code" not in document["response_types_supported"]
+        ):
+            _LOGGER.warning(
+                "Error: Discovery document %s does not support required "
+                "'code' response type, only supports: %s",
+                self.discovery_url,
+                document["response_types_supported"],
+            )
+            raise OIDCDiscoveryInvalid(
+                type="does_not_support_response_type",
+                details={
+                    "required": "code",
+                    "supported": document["response_types_supported"],
+                },
+            )
 
         # If code_challenge_methods_supported is present, check that it contains S256
-        if "code_challenge_methods_supported" in document:
-            if "S256" not in document["code_challenge_methods_supported"]:
-                _LOGGER.warning(
-                    "Error: Discovery document %s does not support required "
-                    "'S256' code challenge method, only supports: %s",
-                    self.discovery_url,
-                    document["code_challenge_methods_supported"],
-                )
-                raise OIDCDiscoveryInvalid(
-                    type="does_not_support_required_code_challenge_method",
-                    details={
-                        "required": "S256",
-                        "supported": document["code_challenge_methods_supported"],
-                    },
-                )
+        if (
+            "code_challenge_methods_supported" in document
+            and "S256" not in document["code_challenge_methods_supported"]
+        ):
+            _LOGGER.warning(
+                "Error: Discovery document %s does not support required "
+                "'S256' code challenge method, only supports: %s",
+                self.discovery_url,
+                document["code_challenge_methods_supported"],
+            )
+            raise OIDCDiscoveryInvalid(
+                type="does_not_support_required_code_challenge_method",
+                details={
+                    "required": "S256",
+                    "supported": document["code_challenge_methods_supported"],
+                },
+            )
 
         # Verify the id_token_signing_alg_values_supported field is present and filled
         signing_values = document.get("id_token_signing_alg_values_supported", None)
@@ -285,15 +297,14 @@ class OIDCDiscoveryClient:
         return await self._fetch_jwks(jwks_uri)
 
 
-# pylint: disable=too-many-instance-attributes
-class OIDCClient:
+class OIDCClient:  # pylint: disable=too-many-instance-attributes
     """OIDC Client implementation for Python, including PKCE."""
 
     # HTTP session to be used
-    http_session: aiohttp.ClientSession = None
+    http_session: aiohttp.ClientSession | None = None
 
     # OIDC Discovery tool to be used
-    discovery_class: OIDCDiscoveryClient = None
+    discovery_class: OIDCDiscoveryClient | None = None
 
     def __init__(
         self,
@@ -301,29 +312,31 @@ class OIDCClient:
         discovery_url: str,
         client_id: str,
         scope: str,
-        **kwargs: str,
+        map_groups_to_roles: bool = True,
+        **kwargs: Any,
     ):
         self.hass = hass
         self.discovery_url = discovery_url
         self.discovery_document = None
         self.client_id = client_id
         self.scope = scope
-
-        # Stores code_verifier and nonce for active authorization flows.
-        self.flows: dict[str, dict[str, str]] = {}
+        self.map_groups_to_roles = map_groups_to_roles
 
         # Optional parameters
         self.client_secret = kwargs.get("client_secret")
 
         # Default id_token_signing_alg to RS256 if not specified
-        self.id_token_signing_alg = kwargs.get("id_token_signing_alg")
-        if self.id_token_signing_alg is None:
-            self.id_token_signing_alg = DEFAULT_ID_TOKEN_SIGNING_ALGORITHM
+        requested_alg = kwargs.get("id_token_signing_alg")
+        self.id_token_signing_alg: str = (
+            DEFAULT_ID_TOKEN_SIGNING_ALGORITHM
+            if requested_alg is None
+            else requested_alg
+        )
 
-        features = kwargs.get("features")
-        claims = kwargs.get("claims")
-        roles = kwargs.get("roles")
-        network = kwargs.get("network")
+        features = kwargs.get("features") or {}
+        claims = kwargs.get("claims") or {}
+        roles = kwargs.get("roles") or {}
+        network = kwargs.get("network") or {}
 
         self.disable_pkce = features.get(FEATURES_DISABLE_PKCE, False)
         self.display_name_claim = claims.get(CLAIMS_DISPLAY_NAME, "name")
@@ -331,18 +344,11 @@ class OIDCClient:
         self.groups_claim = claims.get(CLAIMS_GROUPS, "groups")
         self.user_role = roles.get(ROLE_USERS, None)
         self.admin_role = roles.get(ROLE_ADMINS, "admins")
+        self.read_only_role = roles.get(ROLE_READ_ONLY, None)
         self.tls_verify = network.get(NETWORK_TLS_VERIFY, True)
         self.tls_ca_path = network.get(NETWORK_TLS_CA_PATH)
 
-    def __del__(self):
-        """Cleanup the HTTP session."""
-
-        # HA never seems to run this, but it's good practice to close the session
-        if self.http_session:
-            _LOGGER.debug("Closing HTTP session")
-            self.http_session.close()
-
-    def _base64url_encode(self, value: str) -> str:
+    def _base64url_encode(self, value: bytes) -> str:
         """Uses base64url encoding on a given string"""
         return base64.urlsafe_b64encode(value).rstrip(b"=").decode("utf-8")
 
@@ -362,28 +368,43 @@ class OIDCClient:
             self.tls_ca_path,
         )
 
-        tcp_connector_args = {"verify_ssl": self.tls_verify}
+        # True or False to turn verification on or off, or a context with the custom CA
+        ssl_option: ssl.SSLContext | bool = self.tls_verify
 
-        if self.tls_ca_path:
+        if self.tls_ca_path and not self.tls_verify:
+            _LOGGER.warning(
+                "Certificate verification is off, so the custom CA file %s is not used",
+                self.tls_ca_path,
+            )
+        elif self.tls_ca_path:
             # Move to hass' executor to prevent blocking code inside non-blocking method
-            ssl_context = await self.hass.loop.run_in_executor(
+            ssl_option = await self.hass.loop.run_in_executor(
                 None, partial(ssl.create_default_context, cafile=self.tls_ca_path)
             )
-            tcp_connector_args["ssl"] = ssl_context
 
         self.http_session = aiohttp.ClientSession(
-            trust_env=True, connector=aiohttp.TCPConnector(**tcp_connector_args)
+            trust_env=True,
+            connector=aiohttp.TCPConnector(ssl=ssl_option),
+            timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT),
         )
         return self.http_session
 
-    async def _make_token_request(self, token_endpoint, query_params):
-        """Performs the token POST call"""
+    async def async_close(self, _event: Event | None = None) -> None:
+        """Close the HTTP session, called when Home Assistant stops."""
+        if self.http_session is None:
+            return
+
+        await self.http_session.close()
+        self.http_session = None
+
+    async def _make_token_request(self, token_endpoint, query_params) -> dict:
+        """Performs the token POST call and returns the validated token response."""
         try:
             session = await self._get_http_session()
 
             async with session.post(token_endpoint, data=query_params) as response:
                 await http_raise_for_status(response)
-                return await response.json()
+                token_response = await response.json()
         except HTTPClientError as e:
             if e.status == 400:
                 _LOGGER.warning(
@@ -397,6 +418,22 @@ class OIDCClient:
                 _LOGGER.warning("Unexpected error exchanging token: %s", e)
 
             raise OIDCTokenResponseInvalid from e
+        except TRANSPORT_ERRORS as e:
+            _LOGGER.warning("Token request failed: %r", e)
+            raise OIDCTokenResponseInvalid from e
+
+        # OpenID Connect Core 1.0 Section 3.1.3.3
+        # A successful token response contains both an ID token and an access token
+        if not isinstance(token_response, dict):
+            _LOGGER.warning("Token response is not a JSON object")
+            raise OIDCTokenResponseInvalid()
+
+        for field in ("id_token", "access_token"):
+            if not isinstance(token_response.get(field), str):
+                _LOGGER.warning("Token response does not contain an %s", field)
+                raise OIDCTokenResponseInvalid()
+
+        return token_response
 
     async def _get_userinfo(self, userinfo_uri, access_token):
         """Fetches userinfo from the given URL."""
@@ -409,6 +446,9 @@ class OIDCClient:
                 return await response.json()
         except HTTPClientError as e:
             _LOGGER.warning("Error fetching userinfo: %s", e)
+            raise OIDCUserinfoInvalid from e
+        except TRANSPORT_ERRORS as e:
+            _LOGGER.warning("Userinfo request failed: %r", e)
             raise OIDCUserinfoInvalid from e
 
     async def _fetch_discovery_document(self):
@@ -426,32 +466,54 @@ class OIDCClient:
                 },
             )
 
-        self.discovery_document = await self.discovery_class.fetch_discovery_document()
+        try:
+            document = await self.discovery_class.fetch_discovery_document()
+        except TRANSPORT_ERRORS as e:
+            _LOGGER.warning("Discovery request failed: %r", e)
+            raise OIDCDiscoveryInvalid(type="fetch_error") from e
+
+        self.discovery_document = document
         return self.discovery_document
 
     async def _fetch_jwks(self, jwks_uri: str):
         """Fetches JWKS."""
-        return await self.discovery_class.fetch_jwks(jwks_uri)
+        if self.discovery_class is None:
+            await self._fetch_discovery_document()
 
-    async def _parse_id_token(self, id_token: str) -> Optional[dict]:
+        assert self.discovery_class is not None
+        try:
+            return await self.discovery_class.fetch_jwks(jwks_uri)
+        except TRANSPORT_ERRORS as e:
+            _LOGGER.warning("JWKS request failed: %r", e)
+            raise OIDCJWKSInvalid from e
+
+    @staticmethod
+    def _find_signing_key(jwks_data: Any, kid: str) -> dict | None:
+        """Return the key with the given key ID from the JWKS, if it has one."""
+        keys = jwks_data.get("keys") if isinstance(jwks_data, dict) else None
+        if not isinstance(keys, list):
+            _LOGGER.warning("JWKS does not contain a list of keys")
+            return None
+
+        for key in keys:
+            if isinstance(key, dict) and key.get("kid") == kid:
+                return key
+
+        return None
+
+    async def _parse_id_token(self, id_token: str) -> dict | None:
         """Parses the ID token into a dict containing token contents."""
-        if self.discovery_document is None:
-            self.discovery_document = await self._fetch_discovery_document()
-
-        jwks_uri = self.discovery_document["jwks_uri"]
-        jwks_data = await self._fetch_jwks(jwks_uri)
+        discovery_document = await self._fetch_discovery_document()
+        jwks_data = await self._fetch_jwks(discovery_document["jwks_uri"])
 
         try:
-            # Obtain the id_token header
+            # Obtain the id_token header, joserfc rejects a header without alg
             token_obj = jws.extract_compact(id_token.encode())
             unverified_header = token_obj.protected
-            if not unverified_header:
-                _LOGGER.warning("Could not get header from received id_token.")
-                return None
 
             # Obtain the signing algorithm from the header of the id_token
             alg = unverified_header.get("alg")
-            if alg != self.id_token_signing_alg:
+            if not isinstance(alg, str) or alg != self.id_token_signing_alg:
                 # Verify that it matches our requested algorithm
                 _LOGGER.warning(
                     "ID Token received signed with the wrong algorithm: %s, expected %s",
@@ -476,9 +538,9 @@ class OIDCClient:
                 jwk_obj = jwk.import_key(
                     {
                         "kty": "oct",
-                        "k": base64.urlsafe_b64encode(
-                            self.client_secret.encode()
-                        ).decode().rstrip("="),
+                        "k": base64.urlsafe_b64encode(self.client_secret.encode())
+                        .decode()
+                        .rstrip("="),
                         "alg": alg,
                     }
                 )
@@ -490,13 +552,7 @@ class OIDCClient:
                     _LOGGER.warning("JWT does not have kid (Key ID)")
                     return None
 
-                # Get the correct key
-                signing_key = None
-                for key in jwks_data["keys"]:
-                    if key["kid"] == kid:
-                        signing_key = key
-                        break
-
+                signing_key = self._find_signing_key(jwks_data, kid)
                 if not signing_key:
                     _LOGGER.warning("Could not find matching key with kid: %s", kid)
                     return None
@@ -530,24 +586,30 @@ class OIDCClient:
                 # OpenID Connect Core 1.0 Section 3.1.3.7.2
                 # The Issuer Identifier for the OpenID Provider MUST exactly
                 # match the value of the iss (issuer) Claim.
-                iss={"essential": True, "value": self.discovery_document["issuer"]},
-                # OpenID Connect Core 1.0 Section 3.1.3.7.9
-                # OpenID Connect Core 1.0 Section 3.1.3.7.10
-                # No need to specify exp, nbf, iat, they are in here by default
+                iss={"essential": True, "value": discovery_document["issuer"]},
+                # OpenID Connect Core 1.0 Section 3.1.3.7.9 and 3.1.3.7.10
+                # exp and iat are required in an ID token (Section 2), so they
+                # must be present. Their values, and nbf, are always checked.
+                exp={"essential": True},
+                iat={"essential": True},
                 sub={"essential": True},
             )
 
             id_token_validator.validate(decoded_token.claims)
             return decoded_token.claims
 
-        except joserfc_errors.JoseError as e:
-            _LOGGER.warning("JWT verification failed: %s", e)
+        # A malformed key or token can also raise ValueError or TypeError
+        except (joserfc_errors.JoseError, ValueError, TypeError) as e:
+            _LOGGER.warning("JWT verification failed: %r", e)
             return None
 
     async def async_get_authorization_url(
         self, redirect_uri: str, state: str
-    ) -> Optional[str]:
-        """Generates the authorization URL for the OIDC flow."""
+    ) -> tuple[str, OIDCFlow] | None:
+        """Generates the authorization URL for the OIDC flow.
+
+        The returned flow has to be passed to async_complete_token_flow.
+        """
         try:
             discovery_document = await self._fetch_discovery_document()
             auth_endpoint = discovery_document["authorization_endpoint"]
@@ -560,9 +622,6 @@ class OIDCClient:
             code_challenge = self._base64url_encode(
                 hashlib.sha256(code_verifier.encode("utf-8")).digest()
             )
-
-            # Save all of them for later verification
-            self.flows[state] = {"code_verifier": code_verifier, "nonce": nonce}
 
             # Construct the params
             query_params = {
@@ -584,12 +643,67 @@ class OIDCClient:
                 query_params["code_challenge_method"] = "S256"
 
             url = f"{auth_endpoint}?{urllib.parse.urlencode(query_params)}"
-            return url
+            return url, {"code_verifier": code_verifier, "nonce": nonce}
         except OIDCClientException as e:
             _LOGGER.warning("Error generating authorization URL: %s", e)
             return None
 
-    async def parse_user_details(self, id_token: str, access_token: str) -> UserDetails:
+    def _check_userinfo_subject(self, userinfo: Any, id_token: dict) -> None:
+        """Check that the userinfo is about the user of the ID token.
+
+        OpenID Connect Core 1.0 Section 5.3.2: the sub Claim in the UserInfo
+        Response MUST be verified to exactly match the sub Claim in the ID Token.
+        """
+        if not isinstance(userinfo, dict):
+            _LOGGER.warning("Userinfo response is not a JSON object")
+            raise OIDCUserinfoInvalid()
+
+        if userinfo.get("sub") != id_token.get("sub"):
+            _LOGGER.warning(
+                "Userinfo subject %r does not match the ID token subject %r",
+                userinfo.get("sub"),
+                id_token.get("sub"),
+            )
+            raise OIDCUserinfoInvalid()
+
+    @staticmethod
+    def _get_string_claim(id_token: dict, claim: str) -> str | None:
+        """Return the claim if it is a string, otherwise leave it out."""
+        value = id_token.get(claim)
+        if value is None or isinstance(value, str):
+            return value
+
+        _LOGGER.warning("Claim '%s' is not a string, ignoring it", claim)
+        return None
+
+    def _get_role_from_groups(self, id_token: dict) -> UserRole:
+        """Return the role for the groups in the groups claim.
+
+        Precedence, from lowest to highest: user -> read-only -> admin.
+        The read-only group is checked after the user group so that an
+        explicit read-only group also applies to users that match the
+        (possibly unset, thus catch-all) user role.
+        """
+        groups = id_token.get(self.groups_claim, [])
+        if not isinstance(groups, list):
+            _LOGGER.warning("Groups claim is not a list, using empty list instead.")
+            groups = []
+
+        role: UserRole = "invalid"
+        if self.user_role in groups or self.user_role is None:
+            role = "system-users"
+
+        if self.read_only_role is not None and self.read_only_role in groups:
+            role = "system-read-only"
+
+        if self.admin_role in groups:
+            role = "system-admin"
+
+        return role
+
+    async def parse_user_details(
+        self, id_token: dict, access_token: str
+    ) -> UserDetails:
         """Parses the ID token and/or userinfo into user details."""
 
         # Fetch userinfo if there is an userinfo_endpoint available
@@ -598,6 +712,7 @@ class OIDCClient:
         if "userinfo_endpoint" in discovery_document:
             userinfo_endpoint = discovery_document["userinfo_endpoint"]
             userinfo = await self._get_userinfo(userinfo_endpoint, access_token)
+            self._check_userinfo_subject(userinfo, id_token)
 
             # Replace missing claims in the id_token with their userinfo version
             for claim in (
@@ -608,19 +723,9 @@ class OIDCClient:
                 if claim not in id_token and claim in userinfo:
                     id_token[claim] = userinfo[claim]
 
-        # Get and parse groups (to check if it's an array)
-        groups = id_token.get(self.groups_claim, [])
-        if not isinstance(groups, list):
-            _LOGGER.warning("Groups claim is not a list, using empty list instead.")
-            groups = []
-
-        # Assign role if user has the required groups
-        role = "invalid"
-        if self.user_role in groups or self.user_role is None:
-            role = "system-users"
-
-        if self.admin_role in groups:
-            role = "system-admin"
+        role: UserRole = "system-users"
+        if self.map_groups_to_roles:
+            role = self._get_role_from_groups(id_token)
 
         # Create a user details dict based on the contents of the id_token & userinfo
         return {
@@ -629,26 +734,22 @@ class OIDCClient:
             # Only unique per issuer, so we combine it with the issuer and hash it.
             # This might allow multiple OIDC providers to be used with this integration.
             "sub": hashlib.sha256(
-                f"{discovery_document['issuer']}.{id_token.get('sub')}".encode("utf-8")
+                f"{discovery_document['issuer']}.{id_token.get('sub')}".encode()
             ).hexdigest(),
             # Display name, configurable
-            "display_name": id_token.get(self.display_name_claim),
+            "display_name": self._get_string_claim(id_token, self.display_name_claim),
             # Username, configurable
-            "username": id_token.get(self.username_claim),
+            "username": self._get_string_claim(id_token, self.username_claim),
             # Role
             "role": role,
         }
 
     async def async_complete_token_flow(
-        self, redirect_uri: str, code: str, state: str
-    ) -> Optional[UserDetails]:
+        self, redirect_uri: str, code: str, flow: OIDCFlow
+    ) -> UserDetails | None:
         """Completes the OIDC token flow to obtain a user's details."""
 
         try:
-            flow = self.flows.pop(state, None)
-            if flow is None:
-                raise OIDCStateInvalid
-
             discovery_document = await self._fetch_discovery_document()
             token_endpoint = discovery_document["token_endpoint"]
 
@@ -673,10 +774,8 @@ class OIDCClient:
                 token_endpoint, query_params
             )
 
-            id_token = token_response.get("id_token")
-
             # Parse the id token to obtain the relevant details
-            id_token = await self._parse_id_token(id_token)
+            id_token = await self._parse_id_token(token_response["id_token"])
 
             if id_token is None:
                 _LOGGER.warning("ID token could not be parsed!")
@@ -690,8 +789,9 @@ class OIDCClient:
                 _LOGGER.warning("Nonce mismatch!")
                 return None
 
-            access_token = token_response.get("access_token")
-            data = await self.parse_user_details(id_token, access_token)
+            data = await self.parse_user_details(
+                id_token, token_response["access_token"]
+            )
 
             # Log which details were obtained for debugging
             # Also log the original subject identifier such that you can look it up in your provider
