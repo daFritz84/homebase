@@ -5,11 +5,6 @@
 # wall; Navidrome's own login gates access. LAN/VPN-only exposure via AdGuard
 # split DNS — NEVER add navidrome.sseifried.link to cloudflared/config.yml
 # (same doctrine as cockpit/adguard/homepage/homeassistant).
-# The image runs as root (no USER directive in its Dockerfile; PUID/PGID are
-# ignored), so the upstream-recommended posture applies: `user:` +
-# ND_ENFORCENONROOTUSER (the app itself refuses uid 0). Container uid 1000
-# maps into the subuid range — chown data/ once before first start
-# (`podman unshare chown 1000:1000 data`, see docs/services.md).
 # Authelia wall + ExtAuth header SSO (navidrome.org "Externalized
 # Authentication"): the Caddy wall authenticates the browser and copies the
 # Remote-User header; Navidrome auto-logs-in that user (username sseifried =
@@ -19,29 +14,60 @@
 # Caddy strips client-supplied Remote-User (request_header -Remote-User).
 # /rest/* is bypassed at Caddy → Subsonic clients authenticate at Navidrome
 # with their own password (Symfonium/dSub). Logout returns to Authelia.
-# Env is baked in at container creation: changes need
-# `podman-compose up -d --force-recreate` (unit restart does not re-read env).
-# Folders/port come from the image ENV (ND_DATAFOLDER=/data,
+# Music: the library lives on the Hetzner Storage Share (Nextcloud WebDAV —
+# the same instance the restic backups use). Navidrome has no remote-storage
+# backend, so the entrypoint mounts the share INSIDE the container via rclone
+# FUSE at /music: rootless Podman cannot reach a host-side FUSE mount (the
+# FUSE connection is bound to the mounting user namespace), so the mount
+# lives in the container's namespace via --device /dev/fuse (devfuse). The
+# container starts as ROOT (FUSE needs CAP_SYS_ADMIN in the container userns
+# — jellyfin doctrine, NO `user:` directive); the entrypoint mounts /music,
+# then su-exec drops to 1000:1000 for Navidrome (ND_ENFORCENONROOTUSER keeps
+# the app's own non-root gate; no-new-privileges stays — a setcap-rclone
+# variant would be blocked by NNP). The mount is --read-only: Navidrome's
+# tag/lyric write features must never commit to the share.
+# VFS cache (full mode, 20G LRU cap) lives on the dedicated cache disk at
+# /srv/cache/navidrome (rebuildable; off-checkout → never in the backup tar;
+# written by container root = host chef → NO `podman unshare chown` ritual,
+# unlike data/). The unit is gated by RequiresMountsFor=/srv/cache
+# (systemd/user/podman-compose@navidrome.service.d/mounts.conf): podman
+# AUTO-CREATES missing bind sources, so without the gate a cache-disk outage
+# would silently land the 20G cache on the root FS.
+# Remote + token: RCLONE_CONFIG_MUSIC_* env-var remote (no rclone.conf —
+# --config /dev/null), rendered by ./provision-navidrome-secrets.sh into
+# .env.secret (0600, Bitwarden nextcloud-music-app-token). Env is baked in
+# at container creation: changes need `podman-compose up -d
+# --force-recreate`, NOT a unit restart.
+# Scans: remote changes are invisible to the inotify watcher over FUSE →
+# watcher disabled, daily scheduled scan (ND_SCANNER_SCHEDULE). NEVER scan
+# while the share is DOWN: an EMPTY mount mass-deletes the index (a stale
+# mount answers EIO, which is safe — docs/operations.md).
+# Image: homebase-navidrome = upstream navidrome + pinned rclone
+# (navidrome/Dockerfile; bump RCLONE_VERSION + this tag together, caddy
+# doctrine). Folders/port come from the image ENV (ND_DATAFOLDER=/data,
 # ND_MUSICFOLDER=/music, ND_PORT=4533) — no folder env needed here.
-# ./music is a PLACEHOLDER bind mount: swap the line to the NFS mount point
-# when the real music volume is decided (follow-up in docs/services.md).
 
 services:
   navidrome:
-    image: navidrome/navidrome:0.64.2
+    image: homebase-navidrome:0.64.2-r1
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
-    user: "1000:1000"
+    devices:
+      - /dev/fuse
+    env_file: .env.secret
     environment:
       ND_ENFORCENONROOTUSER: "true"
       # ExtAuth: trust ONLY Caddy (pinned IP) as the authenticated-user source
       ND_EXTAUTH_TRUSTEDSOURCES: 10.89.0.200/32
       # logout in Navidrome -> Authelia logout (full SSO logout)
       ND_EXTAUTH_LOGOUTURL: https://authelia.sseifried.link/logout?rd=https://navidrome.sseifried.link/
+      # remote changes need scans, not the watcher (no inotify over FUSE)
+      ND_SCANNER_SCHEDULE: "0 4 * * *"
+      ND_SCANNER_WATCHERENABLED: "false"
     volumes:
       - ./data:/data
-      - ./music:/music:ro
+      - /srv/cache/navidrome:/cache
     networks:
       caddy-proxy:
         aliases:
@@ -55,7 +81,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 512m
+          memory: 768m
 
 networks:
   caddy-proxy:

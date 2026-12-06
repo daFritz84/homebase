@@ -19,7 +19,9 @@ podman-compose@<project>`**. Runbook: `deploy` skill.
 ## Services (dir → unit · data that cannot be rebuilt)
 
 `caddy`→`@caddy` · `adguard-home`→`@adguard-home` · `homepage`→`@homepage` ·
-`wanderer`→`@wanderer` (`wanderer/data/`) · `navidrome`→`@navidrome` (`navidrome/data/navidrome.db`) ·
+`wanderer`→`@wanderer` (`wanderer/data/`) · `navidrome`→`@navidrome` (`navidrome/data/navidrome.db`;
+music library on the Hetzner Storage Share, mounted in-container via rclone FUSE, VFS cache on
+`/srv/cache/navidrome`) ·
 `jellyfin`→`@jellyfin` (`jellyfin/data/`) · `stirling-pdf`→`@stirling-pdf`
 (`stirling-pdf/data/configs/` user DB+keys, `stirling-pdf/data/storage/`) ·
 `bookorbit`→`@bookorbit` (`bookorbit/data/postgres/` pgvector DB, `bookorbit/data/app/`) ·
@@ -34,6 +36,9 @@ the `node-exporter`, `podman-stats-export.timer`, `backup-all.timer`, `backup-ve
 `backup/` (no compose unit — the `backup-all`/`backup-verify` timers run the restic offsite
 pipeline to the Hetzner Storage Share; retention knobs in `backup/backup.conf`, concept +
 restore runbook in `docs/operations.md` "Backups").
+Dedicated 118 GB cache disk mounted at `/srv/cache` (rebuildable caches only — navidrome rclone
+VFS cache, jellyfin transcodes; units gated `RequiresMountsFor=/srv/cache`; irreplaceable data
+stays in the checkouts) — `docs/host-setup.md` "Cache disk".
 Images, tags, ports: read each `compose.yaml`.
 
 `caddy-proxy` (pinned `10.89.0.0/24` by `caddy/ensure_proxy_network.sh`) must exist before any
@@ -75,8 +80,8 @@ yamllint lints only `homepage/config/` and `monitoring/` against the root `.yaml
 - New/changed `.env` / `.env.secret` keys need `podman-compose up -d --force-recreate` in the
   service dir, **not** a unit restart (env is baked in at container creation).
 - Secrets come from Bitwarden CLI: `provision-*-secrets.sh` (caddy, wanderer, authelia,
-  cloudflared, rustdesk, monitoring) generates them; `homepage/.env` is provisioned manually per
-  `docs/services.md`.
+  cloudflared, rustdesk, monitoring, navidrome) generates them; `homepage/.env` is provisioned
+  manually per `docs/services.md`.
   `.env*`, `authelia/config/keys/`, `cloudflared/credentials.json`,
   rendered LDIF, `homeassistant/config/secrets.yaml` are gitignored. Never write secret values to
   tracked files; never print them.
