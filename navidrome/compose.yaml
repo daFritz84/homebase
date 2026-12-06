@@ -49,6 +49,9 @@
 
 services:
   navidrome:
+    build:
+      context: .
+      dockerfile: Dockerfile
     image: homebase-navidrome:0.64.2-r1
     restart: unless-stopped
     security_opt:
