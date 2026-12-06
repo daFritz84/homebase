@@ -54,7 +54,7 @@ while IFS= read -r -d '' f; do
   out="${f%.*}.fixed.${ext}"  # keep the extension: ffmpeg picks the muxer from it
   meta=(-map 0 -c copy -map_metadata 0 -metadata "album_artist=${ALBUMARTIST}")
   [ "${ext}" = "mp3" ] || [ "${ext}" = "MP3" ] && meta+=(-id3v2_version 3 -write_id3v1 1)
-  ffmpeg -hide_banner -loglevel error -y -i "$f" "${meta[@]}" "$out"
+  ffmpeg -nostdin -hide_banner -loglevel error -y -i "$f" "${meta[@]}" "$out"
   mv "$out" "$f"
   fixed=$((fixed + 1))
   echo "[*] tagged: ${f##*/}"
