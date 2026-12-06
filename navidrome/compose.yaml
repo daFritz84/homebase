@@ -56,10 +56,17 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
-    # NO `devices: /dev/fuse`: podman auto-creates a devfuse instance owned by
-    # the container's user namespace; passing the HOST /dev/fuse makes the
-    # kernel reject the mount (EPERM — the FUSE connection belongs to the host
-    # userns). Verified 2026-12-06.
+    # FUSE in rootless Podman: the rclone mount needs the host /dev/fuse plus
+    # CAP_SYS_ADMIN in the container userns (the default cap set excludes it ->
+    # EPERM). Podman's devfuse (a userns-owned /dev/fuse, which would remove
+    # the cap need) requires kernel >= 6.14; this host runs 6.12 (no devfuse in
+    # /proc/filesystems) — verified 2026-12-06: device+cap mounts, unprivileged
+    # fails, privileged works (not used: doctrine). NNP stays (su-exec drop is
+    # a plain setuid() from root, not a setuid-binary exec).
+    devices:
+      - /dev/fuse
+    cap_add:
+      - SYS_ADMIN
     env_file: .env.secret
     environment:
       ND_ENFORCENONROOTUSER: "true"
