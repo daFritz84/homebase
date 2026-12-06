@@ -12,13 +12,12 @@ set -uo pipefail
 SERVER="${SERVER:-chef@192.168.178.249}"
 TSV="${1:?usage: fix-all-split.sh <tsv from find-split-compilations.sh>}"
 here="$(cd "$(dirname "$0")" && pwd)"
-min_mtime="$(date -d '1 day ago' +%Y-%m-%dT%H:%M:%S)"
 ok=0; fail=0; rollback=0
 
-while IFS=$'\t' read -r kind share album na miss aa; do
+while IFS=$'\t' read -r -u 3 kind share album na miss aa; do
   echo "=== $kind $share -> \"$aa\""
   if "$here/fix-album-artist.sh" "$share" "$aa"; then
-    fresh=$(ssh -n "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ~/.local/bin/rclone lsf homebase:'${share}' --files-only --min-mtime '${min_mtime}' 2>/dev/null | wc -l")
+    fresh=$(ssh -n "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ~/.local/bin/rclone lsf homebase:'${share}' --files-only --max-age 24h 2>/dev/null | wc -l")
     total=$(ssh -n "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ~/.local/bin/rclone lsf homebase:'${share}' --files-only 2>/dev/null | wc -l")
     echo "[*] share: ${fresh}/${total} files with mtime in last 24h"
     # Stale VFS cache entries of changed files cause rclone Content-Range
@@ -36,6 +35,8 @@ while IFS=$'\t' read -r kind share album na miss aa; do
     fail=$((fail + 1))
   fi
   rm -rf "/tmp/kilo/tagfix/$(basename "${share}" | tr ' /' '--')"
-done < "$TSV"
+# fd 3: the fix tool's ssh/scp must NOT inherit the TSV as stdin (they ate it
+# and the loop skipped 75/76 folders on the first run, 2026-12-06)
+done 3< "$TSV"
 
 echo "[*] done: ${ok} folders ok, ${fail} failed, ${rollback} rollback-risk"
