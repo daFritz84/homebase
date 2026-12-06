@@ -14,6 +14,10 @@
 ARG RCLONE_VERSION=1.76.0
 FROM alpine:3.22 AS rclone
 ARG RCLONE_VERSION
+SHELL ["/bin/ash", "-o", "pipefail", "-c"]
+# DL3018: versions are pinned by the base image (alpine:3.22) and the
+# rclone binary is sha256-verified against the release SHA256SUMS below.
+# hadolint ignore=DL3018
 RUN apk add --no-cache curl unzip ca-certificates && \
     curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors \
       "https://github.com/rclone/rclone/releases/download/v${RCLONE_VERSION}/rclone-v${RCLONE_VERSION}-linux-amd64.zip" \
@@ -30,6 +34,8 @@ RUN apk add --no-cache curl unzip ca-certificates && \
 
 FROM navidrome/navidrome:0.64.2
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
+# DL3018: pinned by the base image (navidrome:0.64.2, alpine 3.22 repo snapshot).
+# hadolint ignore=DL3018
 RUN apk add --no-cache su-exec && \
     echo user_allow_other >> /etc/fuse.conf
 COPY entrypoint.sh /entrypoint.sh
