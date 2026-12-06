@@ -71,6 +71,12 @@ services:
     volumes:
       - ./data:/data
       - /srv/cache/navidrome:/cache
+      # ./music is the EMPTY FUSE mountpoint: the upstream image declares
+      # VOLUME /music, so without an explicit bind podman creates an anonymous
+      # volume there -> /music is a mountpoint -> rclone refuses to mount
+      # ("directory already mounted"). The entrypoint's rclone mount covers
+      # this bind while running; the bind exists only to suppress the volume.
+      - ./music:/music:ro
     networks:
       caddy-proxy:
         aliases:
