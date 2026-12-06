@@ -21,6 +21,11 @@ while IFS=$'\t' read -r kind share album na miss aa; do
     fresh=$(ssh "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ~/.local/bin/rclone lsf homebase:'${share}' --files-only --min-mtime '${min_mtime}' 2>/dev/null | wc -l")
     total=$(ssh "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ~/.local/bin/rclone lsf homebase:'${share}' --files-only 2>/dev/null | wc -l")
     echo "[*] share: ${fresh}/${total} files with mtime in last 24h"
+    # Stale VFS cache entries of changed files cause rclone Content-Range
+    # IO errors (size mismatch) -> drop the folder's cache subtree.
+    rel="${share#Music/}"
+    rel_q=$(printf "%s" "$rel" | sed "s/'/'\\\\''/g")
+    ssh "$SERVER" "podman exec navidrome_navidrome_1 sh -c 'rm -rf /cache/vfs/music*/${rel_q}'" 2>/dev/null || true
     if [ "${fresh}" -eq 0 ]; then
       echo "[WARN] ROLLBACK-RISK: no fresh files on share for ${share}"
       rollback=$((rollback + 1))

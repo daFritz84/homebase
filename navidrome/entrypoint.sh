@@ -75,6 +75,10 @@ while kill -0 "$RCLONE_PID" 2>/dev/null; do
     navidrome_status=$?
     set -e
     kill "$RCLONE_PID" 2>/dev/null || true
+    # Normalize 0 -> 1: podman's restart policy IGNORES clean exits, so an
+    # exit-0 here means "Navidrome died, nobody restarts it" (verified in the
+    # rclone-death drill 2026-12-06: container Exited(0), unit dead).
+    [ "$navidrome_status" -eq 0 ] && navidrome_status=1
     exit "$navidrome_status"
   fi
   sleep 5
