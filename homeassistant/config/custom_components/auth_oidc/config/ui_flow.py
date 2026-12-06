@@ -3,47 +3,52 @@
 from __future__ import annotations
 
 import logging
-import time
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
 import aiohttp
-
-import voluptuous as vol
-
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import callback
-from homeassistant.data_entry_flow import FlowResult
-
-from .const import (
-    DOMAIN,
-    DEFAULT_ADMIN_GROUP,
-    CLIENT_ID,
-    CLIENT_SECRET,
-    DISCOVERY_URL,
-    DISPLAY_NAME,
-    FEATURES,
-    CLAIMS,
-    ROLES,
-    DEFAULT_ID_TOKEN_SIGNING_ALGORITHM,
-)
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from ..tools.oidc_client import (
     OIDCDiscoveryClient,
     OIDCDiscoveryInvalid,
     OIDCJWKSInvalid,
 )
-
-from .provider_catalog import (
-    OIDC_PROVIDERS,
-    get_provider_name,
-    get_provider_docs_url,
-)
-
 from ..tools.validation import (
-    validate_discovery_url,
     sanitize_client_secret,
     validate_client_id,
+    validate_discovery_url,
 )
+from .const import (
+    CLAIMS,
+    CLIENT_ID,
+    CLIENT_SECRET,
+    DEFAULT_ADMIN_GROUP,
+    DEFAULT_ID_TOKEN_SIGNING_ALGORITHM,
+    DISCOVERY_URL,
+    DISPLAY_NAME,
+    DOMAIN,
+    FEATURES,
+    FEATURES_INCLUDE_GROUPS_SCOPE,
+    MAP_GROUPS_TO_ROLES,
+    ROLES,
+)
+from .provider_catalog import (
+    OIDC_PROVIDERS,
+    get_provider_docs_url,
+    get_provider_name,
+)
+
+if TYPE_CHECKING:
+    # Home Assistant 2026.9+ aliases voluptuous to probatio at runtime and types its
+    # API with probatio. Older versions only have voluptuous, which is used at runtime.
+    import probatio as vol
+else:
+    import voluptuous as vol
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,10 +62,7 @@ CONF_ENABLE_GROUPS = "enable_groups"
 CONF_ADMIN_GROUP = "admin_group"
 CONF_USER_GROUP = "user_group"
 CONF_ENABLE_USER_LINKING = "enable_user_linking"
-
-# Cache settings
-DISCOVERY_CACHE_TTL = 300  # 5 minutes
-MAX_CACHE_SIZE = 10
+CONF_REQUIRE_EXISTING_USER = "require_existing_user"
 
 
 @dataclass
@@ -87,38 +89,21 @@ class FeatureConfig:
     admin_group: str = DEFAULT_ADMIN_GROUP
     user_group: str | None = None
     enable_user_linking: bool = False
+    require_existing_user: bool = False
 
 
+# is_matching is only used for discovered flows, and this integration isn't discovered
+# pylint: disable-next=abstract-method
 class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for OIDC Authentication."""
 
     VERSION = 1
-
-    def is_matching(self, other_flow):
-        """Check if this flow is the same as another flow."""
-        self_state = getattr(self, "_flow_state", None)
-        other_state = getattr(other_flow, "_flow_state", None)
-
-        if not self_state or not other_state:
-            return False
-
-        self_discovery_url = self_state.discovery_url
-        other_discovery_url = other_state.discovery_url
-
-        return (
-            self_discovery_url
-            and other_discovery_url
-            and self_discovery_url.rstrip("/").lower()
-            == other_discovery_url.rstrip("/").lower()
-        )
 
     def __init__(self):
         """Initialize the config flow."""
         self._flow_state = FlowState()
         self._client_config = ClientConfig()
         self._feature_config = FeatureConfig()
-        self._discovery_cache = {}
-        self._cache_timestamps = {}
 
     @property
     def current_provider_config(self) -> dict[str, Any]:
@@ -132,43 +117,13 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Get the name of the currently selected provider."""
         return get_provider_name(self._flow_state.provider)
 
-    def _cleanup_discovery_cache(self) -> None:
-        """Remove expired and excess cache entries."""
-        current_time = time.time()
-
-        # Remove expired entries
-        expired_keys = [
-            key
-            for key, timestamp in self._cache_timestamps.items()
-            if current_time - timestamp > DISCOVERY_CACHE_TTL
-        ]
-        for key in expired_keys:
-            self._discovery_cache.pop(key, None)
-            self._cache_timestamps.pop(key, None)
-
-        # Remove oldest entries if cache is too large
-        if len(self._discovery_cache) > MAX_CACHE_SIZE:
-            sorted_items = sorted(self._cache_timestamps.items(), key=lambda x: x[1])
-            excess_count = len(self._discovery_cache) - MAX_CACHE_SIZE
-            for key, _ in sorted_items[:excess_count]:
-                self._discovery_cache.pop(key, None)
-                self._cache_timestamps.pop(key, None)
-
-    def _is_cache_valid(self, cache_key: str) -> bool:
-        """Check if a cache entry is still valid."""
-        if cache_key not in self._cache_timestamps:
-            return False
-
-        age = time.time() - self._cache_timestamps[cache_key]
-        return age <= DISCOVERY_CACHE_TTL
-
     # =================
     # Step 1: Provider selection
     # =================
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle the initial step - provider selection."""
         # Check if OIDC is already configured (only one instance allowed)
         if self._async_current_entries():
@@ -213,7 +168,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_discovery_url(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle discovery URL input for providers requiring URL configuration."""
         errors = {}
 
@@ -257,7 +212,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def _handle_validation_actions(
         self, user_input: dict[str, Any]
-    ) -> FlowResult | None:
+    ) -> ConfigFlowResult | None:
         """Handle user actions from the validation form so they can fix errors."""
         action = user_input.get("action")
 
@@ -273,7 +228,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             "change_provider": self.async_step_user,
         }
 
-        handler = action_handlers.get(action)
+        handler = action_handlers.get(action) if action else None
         return await handler() if handler else None
 
     async def _perform_oidc_validation(self) -> tuple[dict, dict]:
@@ -282,38 +237,17 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         discovery_doc = {}
 
         try:
-            http_session = aiohttp.ClientSession()
             discovery_client = OIDCDiscoveryClient(
-                discovery_url=self._flow_state.discovery_url,
-                http_session=http_session,
+                discovery_url=self._flow_state.discovery_url or "",
+                http_session=async_get_clientsession(self.hass),
                 verification_context={
                     # Cannot be changed from the UI config currently
                     "id_token_signing_alg": DEFAULT_ID_TOKEN_SIGNING_ALGORITHM,
                 },
             )
 
-            # Clean up expired cache entries first
-            self._cleanup_discovery_cache()
-
-            # Check if discovery document is already cached and valid
-            cache_key = self._flow_state.discovery_url
-            if cache_key in self._discovery_cache and self._is_cache_valid(cache_key):
-                discovery_doc = self._discovery_cache[cache_key]
-
-                # Still validate JWKS if available since this might be a retry
-                if "jwks_uri" in discovery_doc:
-                    await discovery_client.fetch_jwks(discovery_doc["jwks_uri"])
-            else:
-                # Perform discovery and JWKS validation
-                discovery_doc = await discovery_client.fetch_discovery_document()
-
-                # Cache the discovery document with timestamp
-                self._discovery_cache[cache_key] = discovery_doc
-                self._cache_timestamps[cache_key] = time.time()
-
-                # Validate JWKS if available
-                if "jwks_uri" in discovery_doc:
-                    await discovery_client.fetch_jwks(discovery_doc["jwks_uri"])
+            discovery_doc = await discovery_client.fetch_discovery_document()
+            await discovery_client.fetch_jwks(discovery_doc["jwks_uri"])
 
         except OIDCDiscoveryInvalid as e:
             errors["base"] = "discovery_invalid"
@@ -322,11 +256,11 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors["base"] = "jwks_invalid"
         except aiohttp.ClientError:
             errors["base"] = "cannot_connect"
-        except Exception:  # pylint: disable=broad-except
+        # pylint: disable-next=broad-except
+        except Exception:
             _LOGGER.exception("Unexpected error during validation")
             errors["base"] = "unknown"
 
-        await http_session.close()
         return discovery_doc, errors
 
     def _get_action_options(self, has_errors: bool) -> dict[str, str]:
@@ -375,7 +309,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def _build_validation_form(
         self, errors: dict[str, str], discovery_doc: dict | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Build the validation form with errors and action options."""
         action_options = self._get_action_options(bool(errors))
         data_schema = vol.Schema({vol.Required("action"): vol.In(action_options)})
@@ -407,7 +341,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_validate_connection(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Validate the OIDC configuration by testing discovery and JWKS."""
         # Handle user actions from validation form
         if user_input is not None:
@@ -425,7 +359,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     # Step 4: Configure client details (client_id & client_secret)
     # =================
 
-    async def _proceed_to_next_step_after_client_config(self) -> FlowResult:
+    async def _proceed_to_next_step_after_client_config(self) -> ConfigFlowResult:
         """Proceed to next step after client config."""
         if self.current_provider_config.get("supports_groups", True):
             return await self.async_step_groups_config()
@@ -433,7 +367,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_client_config(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle client ID and client type selection."""
         errors = {}
 
@@ -481,7 +415,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={
                 "provider_name": provider_name,
-                "discovery_url": self._flow_state.discovery_url,
+                "discovery_url": self._flow_state.discovery_url or "",
                 "documentation_url": get_provider_docs_url(self._flow_state.provider),
             },
         )
@@ -492,7 +426,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_groups_config(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Configure groups and roles."""
         errors = {}
 
@@ -512,7 +446,9 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             "default_admin_group", "admins"
         )
 
-        data_schema_dict = {vol.Optional(CONF_ENABLE_GROUPS, default=True): bool}
+        data_schema_dict: dict[Any, Any] = {
+            vol.Optional(CONF_ENABLE_GROUPS, default=True): bool
+        }
 
         # Add group configuration fields if groups are enabled
         if user_input is None or user_input.get(CONF_ENABLE_GROUPS, True):
@@ -538,7 +474,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user_linking(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Configure user linking options."""
         errors = {}
 
@@ -546,10 +482,16 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._feature_config.enable_user_linking = user_input.get(
                 CONF_ENABLE_USER_LINKING, False
             )
+            self._feature_config.require_existing_user = user_input.get(
+                CONF_REQUIRE_EXISTING_USER, False
+            )
             return await self.async_step_finalize()
 
         data_schema = vol.Schema(
-            {vol.Optional(CONF_ENABLE_USER_LINKING, default=False): bool}
+            {
+                vol.Optional(CONF_ENABLE_USER_LINKING, default=False): bool,
+                vol.Optional(CONF_REQUIRE_EXISTING_USER, default=False): bool,
+            }
         )
 
         return self.async_show_form(
@@ -563,7 +505,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     # Step 7: Finalize and create entry
     # =================
 
-    async def async_step_finalize(self) -> FlowResult:
+    async def async_step_finalize(self) -> ConfigFlowResult:
         """Finalize the configuration and create the config entry."""
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
@@ -583,6 +525,7 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         # Configure features
         features = {
             "automatic_user_linking": self._feature_config.enable_user_linking,
+            "require_existing_user": self._feature_config.require_existing_user,
             "automatic_person_creation": True,
             "include_groups_scope": self._feature_config.enable_groups,
         }
@@ -637,10 +580,10 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return errors, data_updates
 
     def _build_reconfigure_schema(
-        self, current_data: dict[str, Any], _user_input: dict[str, Any] | None
+        self, current_data: Mapping[str, Any], _user_input: dict[str, Any] | None
     ) -> vol.Schema:
         """Build the reconfigure form schema."""
-        schema_dict = {
+        schema_dict: dict[Any, Any] = {
             vol.Required(
                 CONF_CLIENT_ID, default=current_data.get("client_id", vol.UNDEFINED)
             ): str,
@@ -653,12 +596,10 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle reconfiguration of OIDC client credentials."""
         errors = {}
         entry = self._get_reconfigure_entry()
-        if entry is None:
-            return self.async_abort(reason="unknown")
 
         if user_input is not None:
             try:
@@ -666,15 +607,15 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     entry, user_input
                 )
 
+                # The provider can't be reloaded, so the new credentials need a restart
                 if not errors:
-                    # Update the config entry
-                    await self.async_set_unique_id(entry.unique_id)
-                    self._abort_if_unique_id_mismatch()
-
-                    return self.async_update_reload_and_abort(
-                        entry, data_updates=data_updates
+                    return self.async_update_and_abort(
+                        entry,
+                        data_updates=data_updates or {},
+                        reason="reconfigure_restart_required",
                     )
-            except Exception:  # pylint: disable=broad-except
+            # pylint: disable-next=broad-except
+            except Exception:
                 _LOGGER.exception("Unexpected error during reconfiguration")
                 errors["base"] = "unknown"
 
@@ -692,30 +633,6 @@ class OIDCConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             },
         )
 
-    def _get_reconfigure_entry(self):
-        """Return the config entry being reconfigured if available.
-
-        Prefer the entry referenced by the flow context's entry_id. Fall back to the
-        first existing entry for this domain when only a single instance is allowed.
-        """
-        # Try from flow context (preferred)
-        entry_id = None
-        context = getattr(self, "context", None)
-        if context and hasattr(context, "get"):
-            entry_id = context.get("entry_id")
-
-        if entry_id:
-            entry = self.hass.config_entries.async_get_entry(entry_id)
-            if entry and entry.domain == DOMAIN:
-                return entry
-
-        # Fallback: this integration allows a single instance; use the first
-        current = self._async_current_entries()
-        if current:
-            return current[0]
-
-        return None
-
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
@@ -732,6 +649,7 @@ class OIDCOptionsFlowHandler(config_entries.OptionsFlow):
             # Process the updated configuration
             updated_features = {
                 "automatic_user_linking": user_input.get("enable_user_linking", False),
+                "require_existing_user": user_input.get("require_existing_user", False),
                 "include_groups_scope": user_input.get("enable_groups", False),
             }
 
@@ -747,10 +665,9 @@ class OIDCOptionsFlowHandler(config_entries.OptionsFlow):
             new_data["features"] = {**new_data.get("features", {}), **updated_features}
             if updated_roles:
                 new_data["roles"] = updated_roles
-            elif "roles" in new_data:
+            elif "roles" in new_data and not user_input.get("enable_groups", False):
                 # Remove roles if groups are disabled
-                if not user_input.get("enable_groups", False):
-                    del new_data["roles"]
+                del new_data["roles"]
 
             # Update the config entry
             self.hass.config_entries.async_update_entry(
@@ -770,11 +687,15 @@ class OIDCOptionsFlowHandler(config_entries.OptionsFlow):
         )
 
         # Build schema based on provider capabilities
-        schema_dict = {
+        schema_dict: dict[Any, Any] = {
             vol.Optional(
                 "enable_user_linking",
                 default=current_features.get("automatic_user_linking", False),
-            ): bool
+            ): bool,
+            vol.Optional(
+                "require_existing_user",
+                default=current_features.get("require_existing_user", False),
+            ): bool,
         }
 
         # Add groups options if provider supports them
@@ -835,5 +756,10 @@ def convert_ui_config_entry_to_internal_format(config_data: dict) -> dict:
     # Roles configuration
     if "roles" in config_data:
         my_config[ROLES] = config_data["roles"]
+
+    # With groups off, the groups claim must not grant a role (such as the
+    # default "admins" group), even if the identity provider sends it
+    features = config_data.get("features", {})
+    my_config[MAP_GROUPS_TO_ROLES] = features.get(FEATURES_INCLUDE_GROUPS_SCOPE, True)
 
     return my_config

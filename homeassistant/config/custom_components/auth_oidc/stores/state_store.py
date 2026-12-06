@@ -1,191 +1,208 @@
-"""State Store, store authentication states (redirect_uri)."""
+"""State Store, keeps the authentication states (redirect_uri) in memory."""
 
 import secrets
-import random
-import string
+from collections import Counter
+from datetime import UTC, datetime, timedelta
 
-from datetime import datetime, timedelta, timezone
-from typing import cast, Optional
-from homeassistant.helpers.storage import Store
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 
-from ..tools.types import OIDCState, UserDetails
+from ..tools.network import client_network
+from ..tools.types import OIDCFlow, OIDCState, UserDetails
+from .device_signin import DeviceSignIn
 
-STORAGE_VERSION = 1
-STORAGE_KEY = "auth_provider.auth_oidc.states"
-MAX_DEVICE_CODE_ATTEMPTS = 10
+# States used to be saved to disk, this file is removed on startup
+LEGACY_STORAGE_KEY = "auth_provider.auth_oidc.states"
+
+STATE_TTL = timedelta(minutes=5)
+MAX_STATES = 100
 
 
-class StateStore:
-    """Holds the authentication states and associated data"""
+class StateStore(DeviceSignIn):
+    """Holds the authentication states and associated data.
+
+    A state belongs to one browser. Desktop logins and devices showing a code have a
+    redirect_uri to finish their login with. A browser that enters a device code gets
+    a state with device_state_id instead: the device it signs in.
+    """
 
     def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the user data store."""
+        """Initialize the state store."""
         self.hass = hass
-        self._store = Store[dict[str, OIDCState]](
-            hass, STORAGE_VERSION, STORAGE_KEY, private=True, atomic_writes=True
-        )
-        self._data: dict[str, OIDCState] | None = None
+        self._data: dict[str, OIDCState] = {}
 
-    async def async_load(self) -> None:
-        """Load stored data."""
-        if (data := await self._store.async_load()) is None:
-            data = cast(dict[str, OIDCState], {})
-        self._data = data
-
-    async def _async_save(self) -> None:
-        """Save data."""
-        if self._data is not None:
-            await self._store.async_save(self._data)
+    async def async_remove_legacy_storage(self) -> None:
+        """Remove the states file that older versions saved to disk."""
+        await Store(self.hass, 1, LEGACY_STORAGE_KEY, private=True).async_remove()
 
     def _generate_id(self) -> str:
         """Generate a random identifier."""
         return secrets.token_urlsafe(32)
 
-    def _generate_code(self) -> str:
-        """Generate a random six-digit code."""
-        return "".join(random.choices(string.digits, k=6))
-
     def _is_expired(self, state: OIDCState) -> bool:
         """Check if a state is expired."""
-        return datetime.fromisoformat(state["expiration"]) < datetime.now(timezone.utc)
+        return datetime.fromisoformat(state["expiration"]) < datetime.now(UTC)
 
     def _is_valid(self, state: OIDCState, ip: str | None) -> bool:
         """Check if a state is valid"""
         return (
             not self._is_expired(state)
-            and bool(state["redirect_uri"])
+            and bool(state["redirect_uri"] or state["device_state_id"])
             and ip is not None
             and state["ip_address"] == ip
         )
 
-    async def async_create_state_from_url(self, redirect_uri: str, ip: str) -> str:
-        """Generates a the OIDC state adds it to the database for 5 minutes."""
-        if self._data is None:
-            raise RuntimeError("Data not loaded")
+    def _make_room(self, keep: str | None = None) -> None:
+        """Remove expired states, then evict states until there is room for one more.
 
+        The state to keep is never evicted."""
+        for state_id in [
+            state_id
+            for state_id, state in self._data.items()
+            if self._is_expired(state)
+        ]:
+            del self._data[state_id]
+
+        while len(self._data) >= MAX_STATES:
+            del self._data[self._choose_eviction(keep)]
+
+    def _choose_eviction(self, keep: str | None) -> str:
+        """Return the state to remove from a full store.
+
+        The oldest pending login of the client with the most pending logins goes first,
+        so a flood from one client only pushes out its own logins. Ready logins need a
+        real login at the identity provider, so they only go when all are ready. A
+        device that a browser is signing in is not pending either.
+        """
+        being_signed_in = {state["device_state_id"] for state in self._data.values()}
+        being_signed_in.add(keep)
+
+        # Dicts keep insertion order, so the first match is the oldest state
+        pending = [
+            (state_id, client_network(state["ip_address"]))
+            for state_id, state in self._data.items()
+            if state["user_details"] is None and state_id not in being_signed_in
+        ]
+        if not pending:
+            return next(state_id for state_id in self._data if state_id != keep)
+
+        busiest, _ = Counter(network for _, network in pending).most_common(1)[0]
+        return next(state_id for state_id, network in pending if network == busiest)
+
+    def _add_state(
+        self,
+        ip: str | None,
+        redirect_uri: str | None = None,
+        device_state_id: str | None = None,
+    ) -> str:
+        """Add a new state valid for STATE_TTL, the caller makes room first."""
+        now = datetime.now(UTC)
         state_id = self._generate_id()
-        expiration = datetime.now(timezone.utc) + timedelta(minutes=5)
-
         self._data[state_id] = {
             "id": state_id,
             "redirect_uri": redirect_uri,
+            "device_state_id": device_state_id,
             "device_code": None,
-            "device_code_attempts": 0,
+            "device_label": None,
+            "linked_by": None,
+            "awaiting_confirmation": False,
+            "confirm_token": None,
             "user_details": None,
-            "expiration": expiration.isoformat(),
+            "flow": None,
+            "created_at": now.isoformat(),
+            "expiration": (now + STATE_TTL).isoformat(),
             "ip_address": ip,
         }
 
-        await self._async_save()
         return state_id
 
-    async def async_generate_code_for_state(self, state_id: str) -> Optional[str]:
-        """Generates a one time code for the state to link device clients."""
-        if self._data is None:
-            raise RuntimeError("Data not loaded")
+    def create_state(self, redirect_uri: str, ip: str | None) -> str:
+        """Create a new state for the redirect_uri, valid for STATE_TTL."""
+        self._make_room()
+        return self._add_state(ip, redirect_uri=redirect_uri)
 
-        try:
-            code = self._generate_code()
-            self._data[state_id]["device_code"] = code
-            await self._async_save()
-            return code
-        except KeyError:
-            return None
+    def set_flow_for_state(self, state_id: str, flow: OIDCFlow, ip: str | None) -> bool:
+        """Store the PKCE code verifier and nonce on the state.
 
-    async def async_add_userinfo_to_state(
-        self, state_id: str, user_info: UserDetails
-    ) -> bool:
-        """Add userinfo to existing state to complete login"""
-        if self._data is None:
-            raise RuntimeError("Data not loaded")
-
-        try:
-            self._data[state_id]["user_details"] = user_info
-            await self._async_save()
-            return True
-        except KeyError:
+        This starts a new identity provider login, so a user from an
+        earlier login on this state is forgotten."""
+        state = self._data.get(state_id)
+        if (
+            state is None
+            or not self._is_valid(state, ip)
+            or state["awaiting_confirmation"]
+        ):
             return False
 
-    async def async_get_redirect_uri_for_state(
-        self, state_id: str, ip: str
-    ) -> Optional[str]:
-        """Get the redirect_uri for a given state_id."""
-        if self._data is None:
-            raise RuntimeError("Data not loaded")
+        state["flow"] = flow
+        state["user_details"] = None
+        return True
 
+    def pop_flow_for_state(self, state_id: str, ip: str | None) -> OIDCFlow | None:
+        """Retrieve the PKCE code verifier and nonce of the state, they can only be used once."""
+        state = self._data.get(state_id)
+        if state is None or not self._is_valid(state, ip):
+            return None
+
+        flow, state["flow"] = state["flow"], None
+        return flow
+
+    def set_userinfo_for_state(self, state_id: str, user_info: UserDetails) -> bool:
+        """Add userinfo to existing state to complete login.
+
+        A device that holds a user for confirmation keeps that user."""
+        state = self._data.get(state_id)
+        if state is None or state["awaiting_confirmation"]:
+            return False
+
+        state["user_details"] = user_info
+        return True
+
+    def get_redirect_uri_for_state(self, state_id: str, ip: str | None) -> str | None:
+        """Get the redirect_uri for a given state_id."""
         state = self._data.get(state_id)
         if state and self._is_valid(state, ip):
             return state["redirect_uri"]
 
         return None
 
-    async def async_is_state_ready(self, state_id: str, ip: str) -> bool:
-        """Check if the state has received the user info from the OIDC callback."""
-        if self._data is None:
-            raise RuntimeError("Data not loaded")
+    def is_state_valid(self, state_id: str, ip: str | None) -> bool:
+        """Check if a state exists, belongs to this IP, and is not expired."""
+        state = self._data.get(state_id)
+        return state is not None and self._is_valid(state, ip)
 
+    def is_state_ready(self, state_id: str, ip: str | None) -> bool:
+        """Check if the state has a user that may log in, as the OIDC login finished.
+
+        A device's user only counts once it was confirmed on the other browser."""
         state = self._data.get(state_id)
         return (
             state is not None
             and state["user_details"] is not None
+            and not state["awaiting_confirmation"]
             and self._is_valid(state, ip)
         )
 
-    async def async_link_state_to_code(
-        self, state_id: str, code: str, ip: str | None
-    ) -> bool:
-        """Link a state to a device code, used for mobile sign-in."""
-        if self._data is None:
-            raise RuntimeError("Data not loaded")
+    def pop_userinfo_for_state(
+        self, state_id: str, ip: str | None
+    ) -> UserDetails | None:
+        """Retrieve user info based on the state_id, the state can only be used once.
 
-        state_data = self._data.get(state_id)
+        The state is only removed for its own IP and while it hasn't expired, so
+        a request from another IP can't throw away someone else's login. A device
+        that waits for confirmation keeps its state.
+        """
+        state = self._data.get(state_id)
         if (
-            state_data
-            and self._is_valid(state_data, ip)
-            and state_data["user_details"] is not None
+            state is None
+            or not self._is_valid(state, ip)
+            or state["awaiting_confirmation"]
         ):
-            attempts = state_data.get("device_code_attempts", 0)
-            if attempts >= MAX_DEVICE_CODE_ATTEMPTS:
-                return False
+            return None
 
-            # Find the state with the matching device code and link it
-            for state in self._data.values():
-                if state["device_code"] == code and not self._is_expired(state):
-                    # Set user details on the device state to allow it to complete login
-                    state["user_details"] = state_data["user_details"]
+        del self._data[state_id]
+        return state["user_details"]
 
-                    # Delete the 'donor' state as it's one time use
-                    self._data.pop(state_id)
-
-                    # Save and return true
-                    await self._async_save()
-                    return True
-
-            state_data["device_code_attempts"] = attempts + 1
-            await self._async_save()
-
-        return False
-
-    async def async_receive_userinfo_for_state(
-        self, state_id: str, ip: str
-    ) -> Optional[OIDCState]:
-        """Retrieve user info based on the state_id."""
-        if self._data is None:
-            raise RuntimeError("Data not loaded")
-
-        user_data = self._data.get(state_id)
-
-        if user_data:
-            # We should now wipe it from the database, as it's one time use
-            self._data.pop(state_id)
-            await self._async_save()
-
-        if user_data and self._is_valid(user_data, ip):
-            return user_data["user_details"]
-
-        return None
-
-    def get_data(self):
+    def get_data(self) -> dict[str, OIDCState]:
         """Get the internal data for testing purposes."""
         return self._data

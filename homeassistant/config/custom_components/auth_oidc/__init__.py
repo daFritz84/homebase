@@ -1,51 +1,56 @@
 """OIDC Integration for Home Assistant."""
 
 import logging
-import re
-from typing import OrderedDict
+from collections import OrderedDict
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
 from homeassistant.components.http import StaticPathConfig
-
-# Import and re-export config schema explictly
-# pylint: disable=useless-import-alias
-from .config import CONFIG_SCHEMA as CONFIG_SCHEMA
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EVENT_HOMEASSISTANT_CLOSE
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryError
 
 # Get all the constants for the config
 from .config import (
-    DOMAIN,
-    DEFAULT_TITLE,
+    ADDITIONAL_SCOPES,
+    CLAIMS,
     CLIENT_ID,
     CLIENT_SECRET,
     DISCOVERY_URL,
-    DISPLAY_NAME,
-    ID_TOKEN_SIGNING_ALGORITHM,
-    GROUPS_SCOPE,
-    ADDITIONAL_SCOPES,
+    DOMAIN,
     FEATURES,
-    CLAIMS,
-    ROLES,
-    NETWORK,
-    FEATURES_INCLUDE_GROUPS_SCOPE,
     FEATURES_DEFAULT_REDIRECT,
     FEATURES_FORCE_HTTPS,
+    FEATURES_INCLUDE_GROUPS_SCOPE,
+    GROUPS_SCOPE,
+    ID_TOKEN_SIGNING_ALGORITHM,
+    MAP_GROUPS_TO_ROLES,
+    NETWORK,
     REQUIRED_SCOPES,
+    ROLES,
+    STATIC_FILE_REGISTRATIONS,
+    convert_ui_config_entry_to_internal_format,
 )
 
-from .config import convert_ui_config_entry_to_internal_format
-
+# Import and re-export config schema explicitly for HA
+from .config import (
+    CONFIG_SCHEMA as CONFIG_SCHEMA,
+)
 from .endpoints import (
-    OIDCWelcomeView,
-    OIDCRedirectView,
-    OIDCFinishView,
     OIDCCallbackView,
-    OIDCInjectedAuthPage,
+    OIDCDeviceConfirmView,
     OIDCDeviceSSE,
+    OIDCDeviceView,
+    OIDCFinishView,
+    OIDCRedirectView,
+    OIDCWelcomeView,
 )
+from .endpoints.auth_providers import take_over_auth_providers
+from .endpoints.authorize import take_over_authorize_page
+from .provider import OpenIDAuthProvider, has_login_hook
+from .stores.rate_limit import WrongCodeRateLimit
+from .stores.state_store import StateStore
 from .tools.oidc_client import OIDCClient
 from .tools.types import OIDCWelcomeOptions
-from .provider import OpenIDAuthProvider
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -62,24 +67,26 @@ async def async_setup(hass: HomeAssistant, config):
         hass.data[DOMAIN] = {}
     hass.data[DOMAIN]["yaml_config"] = my_config
 
-    await _setup_oidc_provider(
-        hass, my_config, config[DOMAIN].get(DISPLAY_NAME, DEFAULT_TITLE)
-    )
+    await _setup_oidc_provider(hass, my_config)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     """Set up OIDC Authentication from a config entry (UI config)."""
+    # A second setup would register the routes and listeners again
+    if hass.data.get(DOMAIN, {}).get("yaml_config"):
+        raise ConfigEntryError(
+            "OIDC is already configured in YAML. "
+            + "Remove either the YAML configuration or this entry."
+        )
+
     # Convert config entry data to the format expected by the existing setup
     config_data = entry.data.copy()
 
     # Convert config entry format to internal format
     my_config = convert_ui_config_entry_to_internal_format(config_data)
 
-    # Get display name from config entry
-    display_name = config_data.get("display_name", DEFAULT_TITLE)
-
-    await _setup_oidc_provider(hass, my_config, display_name)
+    await _setup_oidc_provider(hass, my_config)
     return True
 
 
@@ -90,13 +97,16 @@ async def async_unload_entry(_hass: HomeAssistant, _entry: ConfigEntry):
     return False
 
 
-async def _register_oidc_provider(hass: HomeAssistant, my_config: dict):
+async def _register_oidc_provider(
+    hass: HomeAssistant, my_config: dict, state_store: StateStore
+):
     """Register the OIDC provider in Home Assistant's auth system."""
     # Use private APIs until there is a real auth platform
-
     # pylint: disable=protected-access
+
     providers = OrderedDict()
-    provider = OpenIDAuthProvider(hass, hass.auth._store, my_config)
+    provider = OpenIDAuthProvider(hass, hass.auth._store, my_config, state_store)
+    await provider.async_initialize()
 
     existing_auth_providers = hass.auth._providers.copy()
     _LOGGER.debug("Current auth providers: %s", list(existing_auth_providers.keys()))
@@ -133,17 +143,18 @@ async def _register_oidc_provider(hass: HomeAssistant, my_config: dict):
     # pylint: enable=protected-access
 
     _LOGGER.info("Registered OIDC provider")
-    return provider, auth_provider_count, has_trusted_networks_provider_first
+    return provider, has_trusted_networks_provider_first
 
 
-# pylint: disable=too-many-locals
-async def _setup_oidc_provider(hass: HomeAssistant, my_config: dict, display_name: str):
+async def _setup_oidc_provider(hass: HomeAssistant, my_config: dict):
     """Set up the OIDC provider with the given configuration."""
-    (
-        provider,
-        auth_provider_count,
-        has_trusted_networks_provider_first,
-    ) = await _register_oidc_provider(hass, my_config)
+    # pylint: disable=too-many-locals
+    state_store = StateStore(hass)
+    await state_store.async_remove_legacy_storage()
+
+    provider, has_trusted_networks_provider_first = await _register_oidc_provider(
+        hass, my_config, state_store
+    )
 
     # Set the correct scopes
     # Always use 'openid' & 'profile' as they are specified in the OIDC spec
@@ -168,8 +179,8 @@ async def _setup_oidc_provider(hass: HomeAssistant, my_config: dict, display_nam
     # Create the OIDC client
     oidc_client = OIDCClient(
         hass=hass,
-        discovery_url=my_config.get(DISCOVERY_URL),
-        client_id=my_config.get(CLIENT_ID),
+        discovery_url=my_config[DISCOVERY_URL],
+        client_id=my_config[CLIENT_ID],
         scope=scope,
         client_secret=my_config.get(CLIENT_SECRET),
         id_token_signing_alg=my_config.get(ID_TOKEN_SIGNING_ALGORITHM),
@@ -177,55 +188,51 @@ async def _setup_oidc_provider(hass: HomeAssistant, my_config: dict, display_nam
         claims=my_config.get(CLAIMS, {}),
         roles=my_config.get(ROLES, {}),
         network=my_config.get(NETWORK, {}),
+        map_groups_to_roles=my_config.get(MAP_GROUPS_TO_ROLES, True),
     )
+    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_CLOSE, oidc_client.async_close)
 
     # Register the views
-    name = display_name
-    name = re.sub(r"[^A-Za-z0-9 _\-\(\)]", "", name)
-
     force_https = features_config.get(FEATURES_FORCE_HTTPS, False)
     default_redirect = features_config.get(FEATURES_DEFAULT_REDIRECT, False)
 
-    await hass.http.async_register_static_paths(
-        [
-            StaticPathConfig(
-                "/auth/oidc/static/style.css",
-                hass.config.path("custom_components/auth_oidc/static/style.css"),
-                cache_headers=True,
-            ),
-            StaticPathConfig(
-                "/auth/oidc/static/icon.png",
-                hass.config.path("custom_components/auth_oidc/brand/icon.png"),
-                cache_headers=True,
-            ),
-        ]
-    )
-
-    has_only_trusted_networks = (
-        auth_provider_count == 1 and has_trusted_networks_provider_first
-    )
+    # Register the static paths
+    for url_path, (file_path, cache_headers) in STATIC_FILE_REGISTRATIONS.items():
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(url_path, file_path, cache_headers)]
+        )
 
     hass.http.register_view(
         OIDCWelcomeView(
             provider,
+            state_store,
             OIDCWelcomeOptions(
-                name=name,
                 force_https=force_https,
-                has_other_auth_providers=auth_provider_count > 0,
-                prefers_skipping=default_redirect or has_only_trusted_networks,
+                prefers_skipping=default_redirect,
             ),
         )
     )
-    hass.http.register_view(OIDCDeviceSSE(provider))
-    hass.http.register_view(OIDCRedirectView(oidc_client, provider, force_https))
-    hass.http.register_view(OIDCCallbackView(oidc_client, provider, force_https))
-    hass.http.register_view(OIDCFinishView(provider))
+    hass.http.register_view(OIDCDeviceSSE(state_store))
+    hass.http.register_view(OIDCRedirectView(oidc_client, state_store, force_https))
+    hass.http.register_view(
+        OIDCCallbackView(oidc_client, provider, state_store, force_https)
+    )
+    hass.http.register_view(OIDCFinishView(state_store))
+    hass.http.register_view(
+        OIDCDeviceView(state_store, WrongCodeRateLimit(), force_https)
+    )
+    hass.http.register_view(
+        OIDCDeviceConfirmView(state_store, provider.name, force_https)
+    )
 
     _LOGGER.info("Registered OIDC views")
 
-    # Inject OIDC code into the frontend for /auth/authorize for automatic redirect
-    await OIDCInjectedAuthPage.inject(
+    take_over_authorize_page(
         hass, provider, force_https, has_trusted_networks_provider_first
     )
+
+    # Newer Home Assistant versions ask the provider itself if it can be offered
+    if not has_login_hook():
+        take_over_auth_providers(hass, provider)
 
     return True

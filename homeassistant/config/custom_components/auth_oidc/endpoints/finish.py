@@ -1,13 +1,13 @@
-"""Finish route to allow the user to view their code."""
+"""Finish route, continues the login on a device once its code was confirmed."""
 
-from homeassistant.components.http import HomeAssistantView
 from aiohttp import web
-from ..provider import OpenIDAuthProvider
+from homeassistant.components.http import HomeAssistantView
+
+from ..stores.state_store import StateStore
 from ..tools.helpers import (
+    concat_url_query,
     error_response,
     get_valid_state_id,
-    template_response,
-    concat_url_query,
 )
 
 PATH = "/auth/oidc/finish"
@@ -20,55 +20,27 @@ class OIDCFinishView(HomeAssistantView):
     url = PATH
     name = "auth:oidc:finish"
 
-    def __init__(
-        self,
-        oidc_provider: OpenIDAuthProvider,
-    ) -> None:
-        self.oidc_provider = oidc_provider
-
-    async def get(self, request: web.Request) -> web.Response:
-        """Show the finish screen to pick between login & device code."""
-        # Get cookie to get the state_id
-        state_id = await get_valid_state_id(request, self.oidc_provider)
-        if not state_id:
-            return await error_response("Missing state cookie, please restart login.")
-
-        return await template_response("finish", {})
+    def __init__(self, state_store: StateStore) -> None:
+        self.state_store = state_store
 
     async def post(self, request: web.Request) -> web.Response:
-        """Receive response."""
+        """Continue to Home Assistant, which finishes the login with the state cookie.
+
+        Used by the device page once its code was confirmed."""
 
         # Get cookie to get the state_id
-        state_id = await get_valid_state_id(request, self.oidc_provider)
+        state_id = get_valid_state_id(request, self.state_store)
         if not state_id:
-            return await error_response("Missing state cookie, please restart login.")
+            return await error_response("missing_state_cookie")
 
         # Get redirect_uri from the state
-        redirect_uri = await self.oidc_provider.async_get_redirect_uri_for_state(
-            state_id
+        redirect_uri = self.state_store.get_redirect_uri_for_state(
+            state_id, request.remote
         )
 
         if not redirect_uri:
-            return await error_response("Invalid state, please restart login.")
+            return await error_response("invalid_state")
 
-        # Get the message body
-        data = await request.post()
-        device_code = data.get("device_code")
-
-        # We are trying sign-in on this browser
-        if not device_code:
-            # Redirect to this new URL for login, make sure to skip OIDC to prevent loops
-            redirect_uri = concat_url_query(redirect_uri, "skip_oidc_redirect=true")
-            raise web.HTTPFound(location=redirect_uri)
-
-        # Check if we can link this device
-        linked = await self.oidc_provider.async_link_state_to_code(
-            state_id, device_code
-        )
-
-        if not linked:
-            return await error_response(
-                "Failed to link state to device code, please restart login."
-            )
-
-        return await template_response("device_success", {})
+        # Redirect to this new URL for login, make sure to skip OIDC to prevent loops
+        redirect_uri = concat_url_query(redirect_uri, "skip_oidc_redirect=true")
+        raise web.HTTPFound(location=redirect_uri)

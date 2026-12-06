@@ -1,6 +1,7 @@
 """Config constants."""
 
-from typing import Any, Dict
+from pathlib import Path
+from typing import Any
 
 ## ===
 ## General integration constants
@@ -8,7 +9,7 @@ from typing import Any, Dict
 
 DEFAULT_TITLE = "OpenID Connect (SSO)"
 DOMAIN = "auth_oidc"
-REPO_ROOT_URL = "https://github.com/christiaangoossens/hass-oidc-auth/tree/v1.2.1"
+REPO_ROOT_URL = "https://github.com/christiaangoossens/hass-oidc-auth/tree/v1.4.0"
 
 ## ===
 ## Config keys
@@ -23,6 +24,7 @@ GROUPS_SCOPE = "groups_scope"
 ADDITIONAL_SCOPES = "additional_scopes"
 FEATURES = "features"
 FEATURES_AUTOMATIC_USER_LINKING = "automatic_user_linking"
+FEATURES_REQUIRE_EXISTING_USER = "require_existing_user"
 FEATURES_AUTOMATIC_PERSON_CREATION = "automatic_person_creation"
 FEATURES_DISABLE_PKCE = "disable_rfc7636"
 FEATURES_INCLUDE_GROUPS_SCOPE = "include_groups_scope"
@@ -35,9 +37,13 @@ CLAIMS_GROUPS = "groups"
 ROLES = "roles"
 ROLE_ADMINS = "admin"
 ROLE_USERS = "user"
+ROLE_READ_ONLY = "read_only"
 NETWORK = "network"
 NETWORK_TLS_VERIFY = "tls_verify"
 NETWORK_TLS_CA_PATH = "tls_ca_path"
+
+# Internal only, set from the UI groups toggle; YAML always maps groups to roles
+MAP_GROUPS_TO_ROLES = "map_groups_to_roles"
 
 ## ===
 ## Default configurations for providers
@@ -49,7 +55,7 @@ DEFAULT_ID_TOKEN_SIGNING_ALGORITHM = "RS256"
 DEFAULT_GROUPS_SCOPE = "groups"
 DEFAULT_ADMIN_GROUP = "admins"
 
-OIDC_PROVIDERS: Dict[str, Dict[str, Any]] = {
+OIDC_PROVIDERS: dict[str, dict[str, Any]] = {
     "authentik": {
         "name": "Authentik",
         "discovery_url": "",
@@ -90,3 +96,19 @@ OIDC_PROVIDERS: Dict[str, Dict[str, Any]] = {
         "claims": {"display_name": "name", "username": "preferred_username"},
     },
 }
+
+# The integration's own folder, which holds the static files
+INTEGRATION_DIR = Path(__file__).parent.parent
+
+# Static files that are in the repository
+SOURCE_STATIC_FILES = {
+    "/static/auth_oidc/icon.png": [str(INTEGRATION_DIR / "brand/icon.png"), True],
+    "/static/auth_oidc/device.js": [str(INTEGRATION_DIR / "static/device.js"), True],
+}
+
+# Static files created by scripts/build, so missing from a copy of the source
+BUILT_STATIC_FILES = {
+    "/static/auth_oidc/style.css": [str(INTEGRATION_DIR / "static/style.css"), True],
+}
+
+STATIC_FILE_REGISTRATIONS = SOURCE_STATIC_FILES | BUILT_STATIC_FILES

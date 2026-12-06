@@ -1,33 +1,37 @@
 """Config schema"""
 
 import voluptuous as vol
+from homeassistant.helpers import config_validation as cv
+
 from .const import (
-    CLIENT_ID,
-    CLIENT_SECRET,
-    DISCOVERY_URL,
-    DISPLAY_NAME,
-    ID_TOKEN_SIGNING_ALGORITHM,
-    GROUPS_SCOPE,
     ADDITIONAL_SCOPES,
-    FEATURES,
-    FEATURES_AUTOMATIC_USER_LINKING,
-    FEATURES_AUTOMATIC_PERSON_CREATION,
-    FEATURES_DISABLE_PKCE,
-    FEATURES_INCLUDE_GROUPS_SCOPE,
-    FEATURES_FORCE_HTTPS,
-    FEATURES_DEFAULT_REDIRECT,
     CLAIMS,
     CLAIMS_DISPLAY_NAME,
-    CLAIMS_USERNAME,
     CLAIMS_GROUPS,
-    ROLES,
-    ROLE_ADMINS,
-    ROLE_USERS,
-    NETWORK,
-    NETWORK_TLS_VERIFY,
-    NETWORK_TLS_CA_PATH,
-    DOMAIN,
+    CLAIMS_USERNAME,
+    CLIENT_ID,
+    CLIENT_SECRET,
     DEFAULT_GROUPS_SCOPE,
+    DISCOVERY_URL,
+    DISPLAY_NAME,
+    DOMAIN,
+    FEATURES,
+    FEATURES_AUTOMATIC_PERSON_CREATION,
+    FEATURES_AUTOMATIC_USER_LINKING,
+    FEATURES_DEFAULT_REDIRECT,
+    FEATURES_DISABLE_PKCE,
+    FEATURES_FORCE_HTTPS,
+    FEATURES_INCLUDE_GROUPS_SCOPE,
+    FEATURES_REQUIRE_EXISTING_USER,
+    GROUPS_SCOPE,
+    ID_TOKEN_SIGNING_ALGORITHM,
+    NETWORK,
+    NETWORK_TLS_CA_PATH,
+    NETWORK_TLS_VERIFY,
+    ROLE_ADMINS,
+    ROLE_READ_ONLY,
+    ROLE_USERS,
+    ROLES,
 )
 
 CONFIG_SCHEMA = vol.Schema(
@@ -52,7 +56,10 @@ CONFIG_SCHEMA = vol.Schema(
                 ),
                 # Additional scopes to request from the OIDC provider
                 # Optional, this field is unnecessary if you only use the openid and profile scopes.
-                vol.Optional(ADDITIONAL_SCOPES, default=[]): vol.Coerce(list[str]),
+                # A single scope may be given as a string instead of a list
+                vol.Optional(ADDITIONAL_SCOPES, default=[]): vol.All(
+                    cv.ensure_list, [cv.string]
+                ),
                 # Which features should be enabled/disabled?
                 # Optional, defaults to sane/secure defaults
                 vol.Optional(FEATURES): vol.Schema(
@@ -60,6 +67,10 @@ CONFIG_SCHEMA = vol.Schema(
                         # Automatically links users to the HA user based on OIDC username claim
                         # See provider.py for explanation
                         vol.Optional(FEATURES_AUTOMATIC_USER_LINKING): vol.Coerce(bool),
+                        # Reject new OIDC identities unless they can be linked to an
+                        # existing Home Assistant user. Existing OIDC credentials are
+                        # unaffected.
+                        vol.Optional(FEATURES_REQUIRE_EXISTING_USER): vol.Coerce(bool),
                         # Automatically creates a person entry for your new OIDC user
                         # See provider.py for explanation
                         vol.Optional(FEATURES_AUTOMATIC_PERSON_CREATION): vol.Coerce(
@@ -104,6 +115,8 @@ CONFIG_SCHEMA = vol.Schema(
                     {
                         # Which group name should we use to assign the user role?
                         vol.Optional(ROLE_USERS): vol.Coerce(str),
+                        # Which group name should we use to assign the read-only role?
+                        vol.Optional(ROLE_READ_ONLY): vol.Coerce(str),
                         # What group name should we use to assign the admin role?
                         # Defaults to admins
                         vol.Optional(ROLE_ADMINS): vol.Coerce(str),
