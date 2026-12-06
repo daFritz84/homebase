@@ -29,12 +29,13 @@ ALBUMARTIST="${2:-Various Artists}"
 name="$(basename "$SHARE" | tr ' /' '--')"
 tmp_local="/tmp/kilo/tagfix/${name}"
 tmp_server="/tmp/tagfix-${name}"
+share_q=$(printf "%q" "$SHARE")  # ssh-safe (folder names contain apostrophes)
 
 command -v ffmpeg >/dev/null || { echo "[ERR] ffmpeg not found"; exit 1; }
 command -v ffprobe >/dev/null || { echo "[ERR] ffprobe not found"; exit 1; }
 
 echo "[*] Downloading share:'${SHARE}' via ${SERVER}"
-ssh "$SERVER" "mkdir -p '${tmp_server}' && cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ${RCLONE} copy homebase:'${SHARE}' '${tmp_server}/'"
+ssh "$SERVER" "mkdir -p '${tmp_server}' && cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ${RCLONE} copy homebase:${share_q} '${tmp_server}/'"
 rm -rf "${tmp_local}"
 mkdir -p "${tmp_local}"
 scp -r "${SERVER}:${tmp_server}/." "${tmp_local}/"
@@ -65,7 +66,7 @@ echo "[*] ${fixed} file(s) tagged, ${skipped} already had ALBUMARTIST"
 
 echo "[*] Uploading fixed files to share:'${SHARE}' (rclone copy — no deletes)"
 scp -r "${tmp_local}/." "${SERVER}:${tmp_server}/"
-ssh "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ${RCLONE} copy '${tmp_server}/' homebase:'${SHARE}' && rm -r '${tmp_server}'"
+ssh "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ${RCLONE} copy '${tmp_server}/' homebase:${share_q} && rm -r '${tmp_server}'"
 
 echo
 echo "[✓] Done. The daily Navidrome scan (04:00) re-imports the changed files"

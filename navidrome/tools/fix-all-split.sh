@@ -17,8 +17,9 @@ ok=0; fail=0; rollback=0
 while IFS=$'\t' read -r -u 3 kind share album na miss aa; do
   echo "=== $kind $share -> \"$aa\""
   if "$here/fix-album-artist.sh" "$share" "$aa"; then
-    fresh=$(ssh -n "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ~/.local/bin/rclone lsf homebase:'${share}' --files-only --max-age 24h 2>/dev/null | wc -l")
-    total=$(ssh -n "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ~/.local/bin/rclone lsf homebase:'${share}' --files-only 2>/dev/null | wc -l")
+    share_q=$(printf "%q" "$share")
+    fresh=$(ssh -n "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ~/.local/bin/rclone lsf homebase:${share_q} --files-only --max-age 24h 2>/dev/null | wc -l")
+    total=$(ssh -n "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ~/.local/bin/rclone lsf homebase:${share_q} --files-only 2>/dev/null | wc -l")
     echo "[*] share: ${fresh}/${total} files with mtime in last 24h"
     # Stale VFS cache entries of changed files cause rclone Content-Range
     # IO errors (size mismatch) -> drop the folder's cache subtree.
