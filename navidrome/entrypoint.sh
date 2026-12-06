@@ -32,6 +32,7 @@ CACHE_MAX="${RCLONE_MUSIC_CACHE_MAX_SIZE:-20G}"
 rclone mount "${MUSIC_MOUNT}" /music \
   --config /dev/null \
   --read-only \
+  --allow-non-empty \
   --vfs-cache-mode full \
   --vfs-cache-max-size "${CACHE_MAX}" \
   --vfs-cache-max-age 168h \
