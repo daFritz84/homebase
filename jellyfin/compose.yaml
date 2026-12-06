@@ -64,9 +64,14 @@ services:
     # Verified: ffmpeg -vaapi_device hwupload on the bundled iHD driver.
     group_add:
       - keep-groups
+    # ./cache moved to the dedicated cache disk /srv/cache/jellyfin (2026-12-06,
+    # transcode temp = rebuildable cache class; docs/host-setup.md "Cache disk").
+    # The podman-compose@jellyfin drop-in carries RequiresMountsFor=/srv/cache
+    # (podman auto-creates missing bind sources — without the gate a cache-disk
+    # outage would silently land transcodes on the root FS).
     volumes:
       - ./data:/config
-      - ./cache:/cache
+      - /srv/cache/jellyfin:/cache
       - /srv/media:/media:ro,rshared
     networks:
       caddy-proxy:
