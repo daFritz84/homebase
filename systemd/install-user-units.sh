@@ -12,6 +12,12 @@ install -d "${dest}/podman-compose@.service.d"
 ln -sfn "${src}/podman-network-online.service" "${dest}/podman-network-online.service"
 ln -sfn "${src}/podman-compose@.service.d/network-online.conf" \
   "${dest}/podman-compose@.service.d/network-online.conf"
+# navidrome: gate the unit on the cache disk (podman auto-creates missing
+# bind sources -> without the gate a cache-disk outage lands the 20G rclone
+# VFS cache on the root FS; docs/host-setup.md "Cache disk (/srv/cache)")
+install -d "${dest}/podman-compose@navidrome.service.d"
+ln -sfn "${src}/podman-compose@navidrome.service.d/mounts.conf" \
+  "${dest}/podman-compose@navidrome.service.d/mounts.conf"
 ln -sfn "${src}/node-exporter.service" "${dest}/node-exporter.service"
 ln -sfn "${src}/podman-stats-export.service" "${dest}/podman-stats-export.service"
 ln -sfn "${src}/podman-stats-export.timer" "${dest}/podman-stats-export.timer"

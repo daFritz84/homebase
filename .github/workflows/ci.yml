@@ -29,7 +29,7 @@ jobs:
         env:
           XDG_RUNTIME_DIR: /tmp # homepage mounts ${XDG_RUNTIME_DIR}/podman/podman.sock
         run: |
-          touch caddy/.env homepage/.env wanderer/.env.secret authelia/.env.secret stirling-pdf/.env.secret bookorbit/.env.secret rustdesk/.env.secret monitoring/.env.secret
+          touch caddy/.env homepage/.env wanderer/.env.secret authelia/.env.secret stirling-pdf/.env.secret bookorbit/.env.secret rustdesk/.env.secret monitoring/.env.secret navidrome/.env.secret
           # rustdesk needs a stub: env_file .env.secret (TS_AUTHKEY for the
           #   tailscale subnet-router sidecar; the key itself is a Bitwarden
           #   item, the stub is empty)
@@ -38,7 +38,9 @@ jobs:
           #   the values are Bitwarden items, the stub is empty)
           # cloudflared needs no stub: no env_file (credentials.json is a
           # bind-mount, and volume targets need not exist for `config`)
-          # navidrome needs no stub: no env_file (config lives in the image ENV)
+          # navidrome needs a stub: env_file .env.secret (rclone webdav remote
+          #   for the Storage Share music mount; the token is a Bitwarden
+          #   item, the stub is empty)
           # jellyfin needs no stub: no env_file (config lives in data/jellyfin.xml)
           # uptime-kuma/beszel are retired (replaced by monitoring/)
           for f in caddy adguard-home homeassistant homepage wanderer authelia cloudflared navidrome jellyfin stirling-pdf bookorbit rustdesk monitoring; do
@@ -71,6 +73,9 @@ jobs:
       - uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: caddy/Dockerfile
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: navidrome/Dockerfile
 
   caddy:
     runs-on: ubuntu-latest

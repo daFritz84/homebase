@@ -1042,8 +1042,62 @@ Notes:
      /proc/mounts` (container copies) vs `mount | grep -c cifs` (host
      copies); a container count > 0 with host 0 is the normal persistent
      state, not a fault.
-- **Network-device integrations break on device updates** (Fritzbox, TrueNAS,
-  BMC — design: [services.md](services.md) "Monitoring → Network devices"):
+ - **Cache disk (/srv/cache)** — design + provisioning:
+   [host-setup.md](host-setup.md) "Cache disk (/srv/cache)".
+   - **Units refuse to start** (`podman-compose@{navidrome,jellyfin}` gated
+     by `RequiresMountsFor=/srv/cache`): the cache disk is not mounted —
+     `findmnt /srv/cache`. This is the gate working as designed (podman
+     auto-creates missing bind sources → without the gate the 20 G rclone
+     cache would silently land on the root FS). Fix the mount (fstab by-id
+     line, `sudo mount /srv/cache`), units self-recover on next start.
+   - **Disk full**: the generic disk-filling rule
+     (`monitoring/vmalert/rules/resources.yml`) fires on `/srv/cache`
+     (ext4, no mountpoint filter). Contents are rebuildable by definition:
+     `systemctl --user stop podman-compose@<svc>` → `rm -rf
+     /srv/cache/<svc>/*` → start. Navidrome's VFS cache refills lazily
+     (repeat plays re-download); jellyfin transcodes are transient.
+   - **Disk failure**: replace, reprovision (host-setup.md), recreate the
+     per-service subdirs + ownership, restart the units. Boot and all other
+     services are unaffected (`nofail`).
+ - **Navidrome music mount (Storage Share rclone FUSE)** — design:
+   [services.md](services.md) "Navidrome → Music volume".
+   - **Playback/scan I/O errors, library visible**: the share is
+     unreachable (maintenance window, WAN outage) — the stale FUSE mount
+     answers EIO; scans log errors, playback fails, **no mass-delete**
+     (deletion needs an EMPTY mount, not EIO). Self-recovers when the share
+     is reachable again; no action.
+   - **Library vanished (all tracks gone)**: a scan ran against an EMPTY
+     mount (share down at scan time). Playlists/plays survive; start a scan
+     when the share is healthy → the index rebuilds. Prevention:
+     `ND_SCANNER_SCHEDULE` runs at 04:00, never scan manually while the
+     share is down.
+   - **401 / auth failures in `podman logs navidrome_navidrome_1`**: the
+     app token expired/revoked — create a new one in the Storage Share web
+     UI, save to Bitwarden `nextcloud-music-app-token`, re-run
+     `navidrome/provision-navidrome-secrets.sh`, then `podman-compose up -d
+     --force-recreate` (env is baked at creation — a unit restart does NOT
+     re-read it).
+   - **Container restart loop, rclone exits at start**: bad remote/token
+     config (entrypoint fails fast) — check
+     `podman logs navidrome_navidrome_1` for the rclone error; verify
+     `.env.secret` exists (provision script) and the cache disk is mounted
+     (`--cache-dir /cache` → `/srv/cache/navidrome`).
+   - **Token rotation**: new Bitwarden value → provision script →
+     `podman-compose up -d --force-recreate` in `navidrome/`.
+ - **Navidrome: multi-artist album split into one album per track** (e.g. a
+   soundtrack OST shows every song as its own album) — the files carry the
+   same `ALBUM` but a per-track `ARTIST` and **no `ALBUMARTIST` (TPE2)**;
+   Navidrome groups by ALBUM+ALBUMARTIST and falls back to the track artist.
+   Fix = write `ALBUMARTIST` into the files (Navidrome's mount is read-only
+   by design): `navidrome/tools/fix-album-artist.sh "Music/<folder>"
+   ["Various Artists"]` from the workstation — downloads the folder via the
+   server's rclone, tags losslessly (ffmpeg `-c copy`, cover art preserved),
+   uploads back (`rclone copy`, never deletes). The daily 04:00 scan
+   re-imports (modtime changed). The PC's Nextcloud sync client picks the
+   changed files up automatically (the share is primary, the PC is the
+   replica).
+ - **Network-device integrations break on device updates** (Fritzbox, TrueNAS,
+   BMC — design: [services.md](services.md) "Monitoring → Network devices"):
   - **Fritzbox UPnP metrics go stale** (`FritzboxStatsStale`, homepage widget
     blank): a firmware update resets the Home Network → Network → Network
     Settings → Access Settings toggles — re-enable "Allow access for
