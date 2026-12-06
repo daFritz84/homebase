@@ -14,8 +14,8 @@ set -euo pipefail
 ## locally with ffmpeg, uploaded back (rclone copy — never deletes), and the
 ## daily Navidrome scan (04:00) re-imports the changed files.
 ##
-## The master copy of the library drifts — re-sync it from the share
-## afterwards (rsync the fixed folder back to the master).
+## The share is the primary copy; the PC holds a Nextcloud-sync-client
+## replica, so the changed files propagate to the PC automatically.
 ##
 ## Run from the workstation (needs ffmpeg + ffprobe + ssh key to the server).
 ## Usage:
@@ -69,4 +69,4 @@ ssh "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a &
 
 echo
 echo "[✓] Done. The daily Navidrome scan (04:00) re-imports the changed files"
-echo "    (modtime changed). The master copy of this folder drifted — re-sync it."
+echo "    (modtime changed). The PC's Nextcloud sync client picks them up."

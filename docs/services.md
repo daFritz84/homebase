@@ -660,8 +660,10 @@ systemctl --user enable --now podman-compose@navidrome
 ### Music volume (Storage Share, rclone FUSE)
 
 The library lives on the **Hetzner Storage Share** (Nextcloud WebDAV — the
-same instance the restic backups use; the master copy of the music is
-elsewhere). Navidrome has no remote-storage backend, so the entrypoint
+same instance the restic backups use). The share is the **primary** copy;
+the PC holds a Nextcloud-sync-client replica (auto-propagated, incl. tag
+fixes) and the share keeps Nextcloud file versions — no separate music
+backup (user decision 2026-12-06). Navidrome has no remote-storage backend, so the entrypoint
 mounts the share **inside the container** via rclone FUSE at `/music`:
 rootless Podman cannot reach a host-side FUSE mount (the FUSE connection is
 bound to the mounting user namespace), so the mount lives in the container's

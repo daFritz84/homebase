@@ -1093,8 +1093,9 @@ Notes:
    ["Various Artists"]` from the workstation — downloads the folder via the
    server's rclone, tags losslessly (ffmpeg `-c copy`, cover art preserved),
    uploads back (`rclone copy`, never deletes). The daily 04:00 scan
-   re-imports (modtime changed). **The master copy drifts** — re-sync the
-   fixed folder back to the master.
+   re-imports (modtime changed). The PC's Nextcloud sync client picks the
+   changed files up automatically (the share is primary, the PC is the
+   replica).
  - **Network-device integrations break on device updates** (Fritzbox, TrueNAS,
    BMC — design: [services.md](services.md) "Monitoring → Network devices"):
   - **Fritzbox UPnP metrics go stale** (`FritzboxStatsStale`, homepage widget
