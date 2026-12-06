@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+## Fix multi-artist compilation grouping in Navidrome: albums where every
+## track has a different ARTIST and NO ALBUMARTIST (TPE2) split into one
+## album per track (Navidrome groups by ALBUM + ALBUMARTIST, falling back to
+## the track artist). This tool writes ALBUMARTIST into every audio file of
+## one share folder that lacks it — losslessly (ffmpeg -c copy, no re-encode,
+## embedded cover art and all other tags preserved).
+##
+## The library lives on the Storage Share and Navidrome's mount is read-only
+## by design, so the fix touches the files on the share: the folder is
+## downloaded via the server's rclone (the backup-pipeline remote), fixed
+## locally with ffmpeg, uploaded back (rclone copy — never deletes), and the
+## daily Navidrome scan (04:00) re-imports the changed files.
+##
+## The master copy of the library drifts — re-sync it from the share
+## afterwards (rsync the fixed folder back to the master).
+##
+## Run from the workstation (needs ffmpeg + ffprobe + ssh key to the server).
+## Usage:
+##   ./fix-album-artist.sh "Music/Death Proof OST" ["Various Artists"]
+
+SERVER="${SERVER:-chef@192.168.178.249}"
+RCLONE='~/.local/bin/rclone'
+SHARE="${1:?usage: fix-album-artist.sh \"<share folder, e.g. Music/Death Proof OST>\" [albumartist]}"
+ALBUMARTIST="${2:-Various Artists}"
+
+name="$(basename "$SHARE" | tr ' /' '--')"
+tmp_local="/tmp/kilo/tagfix/${name}"
+tmp_server="/tmp/tagfix-${name}"
+
+command -v ffmpeg >/dev/null || { echo "[ERR] ffmpeg not found"; exit 1; }
+command -v ffprobe >/dev/null || { echo "[ERR] ffprobe not found"; exit 1; }
+
+echo "[*] Downloading share:'${SHARE}' via ${SERVER}"
+ssh "$SERVER" "mkdir -p '${tmp_server}' && cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ${RCLONE} copy homebase:'${SHARE}' '${tmp_server}/'"
+rm -rf "${tmp_local}"
+mkdir -p "${tmp_local}"
+scp -r "${SERVER}:${tmp_server}/." "${tmp_local}/"
+
+fixed=0
+skipped=0
+while IFS= read -r -d '' f; do
+  case "${f##*.}" in
+    mp3|MP3|flac|FLAC|m4a|M4A|ogg|OGG) ;;
+    *) continue ;;
+  esac
+  if ffprobe -hide_banner -loglevel error -show_entries format_tags=album_artist -of csv=p=0 "$f" | grep -q .; then
+    skipped=$((skipped + 1))
+    continue
+  fi
+  ext="${f##*.}"
+  out="${f%.*}.fixed.${ext}"  # keep the extension: ffmpeg picks the muxer from it
+  meta=(-map 0 -c copy -map_metadata 0 -metadata "album_artist=${ALBUMARTIST}")
+  [ "${ext}" = "mp3" ] || [ "${ext}" = "MP3" ] && meta+=(-id3v2_version 3 -write_id3v1 1)
+  ffmpeg -hide_banner -loglevel error -y -i "$f" "${meta[@]}" "$out"
+  mv "$out" "$f"
+  fixed=$((fixed + 1))
+  echo "[*] tagged: ${f##*/}"
+done < <(find "${tmp_local}" -type f -print0)
+
+echo "[*] ${fixed} file(s) tagged, ${skipped} already had ALBUMARTIST"
+[ "${fixed}" -gt 0 ] || { echo "[*] nothing to upload"; exit 0; }
+
+echo "[*] Uploading fixed files to share:'${SHARE}' (rclone copy — no deletes)"
+scp -r "${tmp_local}/." "${SERVER}:${tmp_server}/"
+ssh "$SERVER" "cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && ${RCLONE} copy '${tmp_server}/' homebase:'${SHARE}' && rm -r '${tmp_server}'"
+
+echo
+echo "[✓] Done. The daily Navidrome scan (04:00) re-imports the changed files"
+echo "    (modtime changed). The master copy of this folder drifted — re-sync it."

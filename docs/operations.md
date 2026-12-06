@@ -1084,6 +1084,17 @@ Notes:
      (`--cache-dir /cache` → `/srv/cache/navidrome`).
    - **Token rotation**: new Bitwarden value → provision script →
      `podman-compose up -d --force-recreate` in `navidrome/`.
+ - **Navidrome: multi-artist album split into one album per track** (e.g. a
+   soundtrack OST shows every song as its own album) — the files carry the
+   same `ALBUM` but a per-track `ARTIST` and **no `ALBUMARTIST` (TPE2)**;
+   Navidrome groups by ALBUM+ALBUMARTIST and falls back to the track artist.
+   Fix = write `ALBUMARTIST` into the files (Navidrome's mount is read-only
+   by design): `navidrome/tools/fix-album-artist.sh "Music/<folder>"
+   ["Various Artists"]` from the workstation — downloads the folder via the
+   server's rclone, tags losslessly (ffmpeg `-c copy`, cover art preserved),
+   uploads back (`rclone copy`, never deletes). The daily 04:00 scan
+   re-imports (modtime changed). **The master copy drifts** — re-sync the
+   fixed folder back to the master.
  - **Network-device integrations break on device updates** (Fritzbox, TrueNAS,
    BMC — design: [services.md](services.md) "Monitoring → Network devices"):
   - **Fritzbox UPnP metrics go stale** (`FritzboxStatsStale`, homepage widget
