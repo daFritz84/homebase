@@ -43,7 +43,7 @@ rclone mount "${MUSIC_MOUNT}" /music \
   --tpslimit 10 --tpslimit-burst 20 \
   --transfers 4 --checkers 4 \
   --timeout 60s --contimeout 30s \
-  -o allow_other --dir-mode 0755 --file-mode 0644 --umask 022 \
+  -o allow_other --dir-perms 0755 --file-perms 0644 --umask 022 \
   --log-level INFO &
 RCLONE_PID=$!
 
