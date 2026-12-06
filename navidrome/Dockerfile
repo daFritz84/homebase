@@ -36,7 +36,7 @@ FROM navidrome/navidrome:0.64.2
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 # DL3018: pinned by the base image (navidrome:0.64.2, alpine 3.22 repo snapshot).
 # hadolint ignore=DL3018
-RUN apk add --no-cache su-exec && \
+RUN apk add --no-cache su-exec fuse3 && \
     echo user_allow_other >> /etc/fuse.conf
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
