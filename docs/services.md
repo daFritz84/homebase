@@ -665,7 +665,14 @@ elsewhere). Navidrome has no remote-storage backend, so the entrypoint
 mounts the share **inside the container** via rclone FUSE at `/music`:
 rootless Podman cannot reach a host-side FUSE mount (the FUSE connection is
 bound to the mounting user namespace), so the mount lives in the container's
-namespace (`--device /dev/fuse`, devfuse). The remote is the proven
+namespace — `--device /dev/fuse` + `cap_add: SYS_ADMIN` (the default cap set
+excludes CAP_SYS_ADMIN → EPERM; podman's devfuse, which would remove the cap
+need, requires kernel >= 6.14 — this host runs 6.12; verified 2026-12-06).
+The image ships `fuse3` (fusermount3) and `su-exec`. `/music` is an explicit
+EMPTY bind (`./music:/music:ro`) — the upstream image declares `VOLUME
+/music`, so without the bind podman creates an anonymous volume there and
+rclone refuses to mount ("directory already mounted"); the FUSE mount covers
+the bind at runtime (`--allow-non-empty`). The remote is the proven
 backup-pipeline pattern: webdav provider `vendor=nextcloud`, configured
 ENTIRELY via `RCLONE_CONFIG_MUSIC_*` env vars (no rclone.conf —
 `--config /dev/null`), token from Bitwarden `nextcloud-music-app-token`
