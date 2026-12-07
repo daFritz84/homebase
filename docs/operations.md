@@ -15,7 +15,6 @@ systemctl --user status podman-compose@caddy
 systemctl --user status podman-compose@adguard-home
 systemctl --user status podman-compose@homepage
 systemctl --user status podman-compose@wanderer
-systemctl --user status podman-compose@navidrome
 systemctl --user status podman-compose@jellyfin
 systemctl --user status podman-compose@stirling-pdf
 systemctl --user status podman-compose@bookorbit
@@ -128,7 +127,6 @@ systemctl --user enable --now backup-all.timer backup-verify.timer
 | --- | --- |
 | authelia | 732 K |
 | wanderer | 168 M |
-| navidrome | 712 K |
 | jellyfin | 83 M (metadata excluded) |
 | stirling-pdf | 532 K |
 | bookorbit | 77 M |
@@ -142,8 +140,8 @@ under the 5 GB budget. Storage Share quota is **unlimited** (OCS `free/total =
 cycle (versions/trashbin bound check).
 
 **Restore drill (quarterly, manual):** `backup/restore-drill.sh` restores the latest
-snapshot to a temp dir, verifies every archive is a readable tar, runs SQLite
-`PRAGMA integrity_check` on navidrome.db and parses the authelia LDIF — PASS/FAIL.
+snapshot to a temp dir, verifies every archive is a readable tar, and parses the
+authelia LDIF — PASS/FAIL.
 A backup you never restored is a hope, not a plan.
 
 **Pre-image-bump runs:** the per-service sections below mark the archives that must be
@@ -165,27 +163,6 @@ index `data/data.ms`) to
 Cadence: the weekly timer (`backup-all.timer`) runs this automatically; take one
 manually after every significant trail import. Restore: stop the service,
 `rm -rf data && tar xf <archive>`, start.
-
-### Navidrome data backups
-
-Navidrome's `navidrome/data/navidrome.db` is the irreplaceable,
-secret-bearing artifact: users, playlists, share tokens and the
-auto-generated session/password secrets live in the SQLite DB. Run from the
-service checkout on the server:
-
-```bash
-cd navidrome && ./backup-navidrome-data.sh
-```
-
-The script stops the service, archives `data/` (excluding the rebuildable
-`data/cache`) to
-`~/.local/share/navidrome/backups/navidrome-data-<date>.tar`, and restarts
-it. Cadence: the weekly timer runs this automatically — and run it manually
-**before every image bump** (DB migrations are forward-only). Restore: stop the service, `rm -rf data && tar xf <archive>`,
-`podman unshare chown 1000:1000 data`, start. The script stops/starts the
-service through the systemd unit (`systemctl --user stop/start
-podman-compose@navidrome`), so the unit keeps owning the pod and ends `active`
-after the run — no manual re-adopt needed.
 
 ### Jellyfin data backups
 
@@ -229,8 +206,8 @@ cd stirling-pdf && ./backup-stirling-pdf-data.sh
 The script stops the service, archives `data/` (owner-only, mode `0600`;
 the rebuildable `data/logs` is excluded) to
 `~/.local/share/stirling-pdf/backups/stirling-pdf-data-<date>.tar`, and
-restarts it. It archives via `podman unshare tar cf … data/` (navidrome
-pattern): the app writes uid-1000-owned mode-700 dirs that the host user
+restarts it. It archives via `podman unshare tar cf … data/`: the app writes
+uid-1000-owned mode-700 dirs that the host user
 cannot read — a plain `tar` fails on them; namespace uid 0 has DAC override
 over the mapped range. Cadence: the weekly timer runs this automatically; take
 one manually right after admin/account setup (configs/ then holds keys + user
@@ -246,7 +223,7 @@ BookOrbit's `bookorbit/data/postgres/` is the irreplaceable artifact: the
 pgvector DB holds users, libraries, reading progress, highlights and the
 OIDC account links; `data/app/` (covers, Book Dock staging, derived data)
 is partially rebuildable via rescan but included for a complete restore.
-The `books/` library volume is NOT covered (same as navidrome music/ /
+The `books/` library volume is NOT covered (same as
 jellyfin media/). Run from the service checkout on the server:
 
 ```bash
@@ -256,7 +233,7 @@ cd bookorbit && ./backup-bookorbit-data.sh
 The script stops the service, archives `data/` (owner-only, mode `0600`)
 to `~/.local/share/bookorbit/backups/bookorbit-data-<date>.tar`, and
 restarts it. It archives via `podman unshare tar cf … data/`
-(navidrome/stirling pattern): the app writes uid-1000-owned mode-700 dirs
+(stirling pattern): the app writes uid-1000-owned mode-700 dirs
 that the host user cannot read — a plain `tar` fails on them; namespace
 uid 0 has DAC override over the mapped range. Cadence: the weekly timer runs
 this automatically; take one manually right after setup (the DB then holds
@@ -288,7 +265,7 @@ cd monitoring && ./backup-grafana-data.sh
 The script stops the service, archives `data/grafana/` (owner-only, mode `0600`)
 to `~/.local/share/monitoring/backups/grafana-data-<date>.tar`, and restarts
 it. It archives via `podman unshare tar cf … data/grafana/`
-(navidrome/stirling pattern): the image runs as the grafana user (uid 472)
+(stirling pattern): the image runs as the grafana user (uid 472)
 and the runtime dirs `data/grafana/{csv,png,pdf}` are mapped-subuid-owned
 mode-restricted — a plain `tar` fails on them (observed 2026-11-22).
 Cadence: the weekly timer runs this automatically; take one manually right
@@ -464,9 +441,6 @@ podman-compose pull
 cd ../wanderer
 podman-compose pull
 
-cd ../navidrome
-podman-compose pull
-
 cd ../jellyfin
 podman-compose pull
 
@@ -501,7 +475,6 @@ systemctl --user restart podman-compose@caddy
 systemctl --user restart podman-compose@adguard-home
 systemctl --user restart podman-compose@homepage
 systemctl --user restart podman-compose@wanderer
-systemctl --user restart podman-compose@navidrome
 systemctl --user restart podman-compose@jellyfin
 systemctl --user restart podman-compose@stirling-pdf
 systemctl --user restart podman-compose@bookorbit
@@ -537,7 +510,6 @@ podman logs --tail=50 <caddy-container>
 podman logs --tail=50 <adguard-home-container>
 podman logs --tail=50 <homepage-container>
 podman logs --tail=50 <wanderer-web-container>
-podman logs --tail=50 navidrome_navidrome_1
 podman logs --tail=50 jellyfin_jellyfin_1
 podman logs --tail=50 stirling-pdf_stirling-pdf_1
 podman logs --tail=50 bookorbit_app_1
@@ -821,8 +793,8 @@ Notes:
   "Reverse proxy (trusted_proxies)").
 - **AdGuard dashboard** — use `https://adguard.sseifried.link`; plain HTTP on :80
   redirects to the Homepage HTTPS UI by design (Caddyfile `:80` block).
-- **Walled apps (AdGuard UI, VictoriaMetrics UI, Alertmanager UI, Navidrome web
-  UI, Wanderer via the tunnel) return
+- **Walled apps (AdGuard UI, VictoriaMetrics UI, Alertmanager UI, Wanderer
+  via the tunnel) return
   502** — the authelia stack is
   down. Check `systemctl --user status podman-compose@authelia` and
   `podman logs --tail=50 authelia_authelia_1`; restart the unit. Cockpit,
@@ -849,9 +821,8 @@ Notes:
    authenticates with the Bitwarden `jellyfin-admin-password` (12.x removed
    `--reset-password`; `--mode SeedSystem` is a migration runner, not a
    reset — verified 2026-11-19).
-  Navidrome's Subsonic playback is unaffected (bypassed `/rest/*` path);
-  only its web UI 502s. Wanderer's LAN path (native OIDC) keeps serving,
-  only its login redirect fails.
+   Wanderer's LAN path (native OIDC) keeps serving,
+   only its login redirect fails.
   Break-glass is SSH (see [services.md](services.md), "Authelia (SSO) →
   Break-glass").
 - **New `.env.secret` entries have no effect after a unit restart** — the
@@ -866,18 +837,6 @@ Notes:
   `podman-compose@caddy`. (Authelia 4.38+ has no `server.trusted_proxies` —
   proxy trust lives only in Caddy.) `ensure_proxy_network.sh` pins the subnet
    at creation, so a recreated network should not drift.
-- **Navidrome web UI asks for its own login behind the wall (no SSO
-  auto-login)** — ExtAuth broke: `ND_EXTAUTH_TRUSTEDSOURCES`
-  (`navidrome/compose.yaml`) must equal Caddy's pinned caddy-proxy IP
-  (`caddy/compose.yaml` `ipv4_address`, `10.89.0.200`) — Navidrome checks
-  the SOURCE IP before honoring the `Remote-User` header, so a drifted IP
-  silently falls back to its own login. Check:
-  `podman inspect caddy --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'`.
-  Env changes need `podman-compose up -d --force-recreate` in `navidrome/`.
-  Also verify the Navidrome username == `Remote-User` (LDAP uid `sseifried`):
-  `podman exec navidrome_navidrome_1 /app/navidrome user list` — a mismatch
-  silently creates a fresh non-admin user with an empty library (delete it
-  via the CLI `user delete` and fix the name).
 - **HA login loops between `homeassistant.sseifried.link` and
   `authelia.sseifried.link`** — the OIDC round trip fails: the component
   cannot reach its `discovery_url`
@@ -1044,58 +1003,33 @@ Notes:
      state, not a fault.
  - **Cache disk (/srv/cache)** — design + provisioning:
    [host-setup.md](host-setup.md) "Cache disk (/srv/cache)".
-   - **Units refuse to start** (`podman-compose@{navidrome,jellyfin}` gated
-     by `RequiresMountsFor=/srv/cache`): the cache disk is not mounted —
-     `findmnt /srv/cache`. This is the gate working as designed (podman
-     auto-creates missing bind sources → without the gate the 20 G rclone
-     cache would silently land on the root FS). Fix the mount (fstab by-id
-     line, `sudo mount /srv/cache`), units self-recover on next start.
+    - **Units refuse to start** (`podman-compose@jellyfin` gated
+      by `RequiresMountsFor=/srv/cache`): the cache disk is not mounted —
+      `findmnt /srv/cache`. This is the gate working as designed (podman
+      auto-creates missing bind sources → without the gate the cache
+      would silently land on the root FS). Fix the mount (fstab by-id
+      line, `sudo mount /srv/cache`), units self-recover on next start.
    - **Disk full**: the generic disk-filling rule
      (`monitoring/vmalert/rules/resources.yml`) fires on `/srv/cache`
      (ext4, no mountpoint filter). Contents are rebuildable by definition:
      `systemctl --user stop podman-compose@<svc>` → `rm -rf
-     /srv/cache/<svc>/*` → start. Navidrome's VFS cache refills lazily
-     (repeat plays re-download); jellyfin transcodes are transient.
+      /srv/cache/<svc>/*` → start. Jellyfin transcodes are transient.
    - **Disk failure**: replace, reprovision (host-setup.md), recreate the
      per-service subdirs + ownership, restart the units. Boot and all other
      services are unaffected (`nofail`).
- - **Navidrome music mount (Storage Share rclone FUSE)** — design:
-   [services.md](services.md) "Navidrome → Music volume".
-   - **Playback/scan I/O errors, library visible**: the share is
-     unreachable (maintenance window, WAN outage) — the stale FUSE mount
-     answers EIO; scans log errors, playback fails, **no mass-delete**
-     (deletion needs an EMPTY mount, not EIO). Self-recovers when the share
-     is reachable again; no action.
-   - **Library vanished (all tracks gone)**: a scan ran against an EMPTY
-     mount (share down at scan time). Playlists/plays survive; start a scan
-     when the share is healthy → the index rebuilds. Prevention:
-     `ND_SCANNER_SCHEDULE` runs at 04:00, never scan manually while the
-     share is down.
-   - **401 / auth failures in `podman logs navidrome_navidrome_1`**: the
-     app token expired/revoked — create a new one in the Storage Share web
-     UI, save to Bitwarden `nextcloud-music-app-token`, re-run
-     `navidrome/provision-navidrome-secrets.sh`, then `podman-compose up -d
-     --force-recreate` (env is baked at creation — a unit restart does NOT
-     re-read it).
-   - **Container restart loop, rclone exits at start**: bad remote/token
-     config (entrypoint fails fast) — check
-     `podman logs navidrome_navidrome_1` for the rclone error; verify
-     `.env.secret` exists (provision script) and the cache disk is mounted
-     (`--cache-dir /cache` → `/srv/cache/navidrome`).
-   - **Token rotation**: new Bitwarden value → provision script →
-     `podman-compose up -d --force-recreate` in `navidrome/`.
- - **Navidrome: multi-artist album split into one album per track** (e.g. a
-   soundtrack OST shows every song as its own album) — the files carry the
-   same `ALBUM` but a per-track `ARTIST` and **no `ALBUMARTIST` (TPE2)**;
-   Navidrome groups by ALBUM+ALBUMARTIST and falls back to the track artist.
-   Fix = write `ALBUMARTIST` into the files (Navidrome's mount is read-only
-   by design): `navidrome/tools/fix-album-artist.sh "Music/<folder>"
-   ["Various Artists"]` from the workstation — downloads the folder via the
-   server's rclone, tags losslessly (ffmpeg `-c copy`, cover art preserved),
-   uploads back (`rclone copy`, never deletes). The daily 04:00 scan
-   re-imports (modtime changed). The PC's Nextcloud sync client picks the
-   changed files up automatically (the share is primary, the PC is the
-   replica).
+  - **Multi-artist album split into one album per track** (e.g. a
+    soundtrack OST shows every song as its own album) — the files carry the
+    same `ALBUM` but a per-track `ARTIST` and **no `ALBUMARTIST` (TPE2)**;
+    players that group by ALBUM+ALBUMARTIST fall back to the track artist.
+    Fix = write `ALBUMARTIST` into the files:
+    `music/tools/fix-album-artist.sh "Music/<folder>" ["Various Artists"]`
+    from the workstation — downloads the folder via the
+    server's rclone, tags losslessly (ffmpeg `-c copy`, cover art preserved),
+    uploads back (`rclone copy`, never deletes). The Nextcloud Music app
+    re-indexes the changed files on its background scan (modtime changed).
+    The PC's Nextcloud sync client picks the
+    changed files up automatically (the share is primary, the PC is the
+    replica).
  - **Network-device integrations break on device updates** (Fritzbox, TrueNAS,
    BMC — design: [services.md](services.md) "Monitoring → Network devices"):
   - **Fritzbox UPnP metrics go stale** (`FritzboxStatsStale`, homepage widget
@@ -1172,9 +1106,9 @@ Notes:
 
 Recovery is automatic when Proxmox VM autostart is enabled: set `onboot: 1` on the VM
 (`qm set <VMID> --onboot 1`). Once the host is back, linger (see
-[host-setup.md](host-setup.md)) starts all twelve compose user units —
+[host-setup.md](host-setup.md)) starts all eleven compose user units —
 `podman-compose@caddy`, `podman-compose@adguard-home`, `podman-compose@homepage`,
-`podman-compose@wanderer`, `podman-compose@navidrome`, `podman-compose@jellyfin`,
+`podman-compose@wanderer`, `podman-compose@jellyfin`,
 `podman-compose@stirling-pdf`, `podman-compose@bookorbit`,
 `podman-compose@monitoring`, `podman-compose@homeassistant`,
 `podman-compose@authelia` and

@@ -497,8 +497,8 @@ Troubleshooting (NAS offline, credential rotation, mDNS/firewalld):
 ## Cache disk (/srv/cache)
 
 A dedicated 118 GB SSD (`/dev/sdb` in the VM, added 2026-12-05) hosts
-**rebuildable caches** for services, off the 128 G root volume: the navidrome
-rclone VFS cache (20 G cap) and the jellyfin transcode temp. Doctrine:
+**rebuildable caches** for services, off the 128 G root volume: the jellyfin
+transcode temp. Doctrine:
 **cache-class only** — irreplaceable data (BookOrbit postgres/app, HA config,
 jellyfin config, stirling uploads) stays in the service checkouts on the root
 disk, where the backup contract archives it.
@@ -526,13 +526,13 @@ Append to `/etc/fstab` — **one line**, the `<by-id>` path from the `ls` above:
 ```bash
 sudo systemctl daemon-reload
 sudo mount /srv/cache
-sudo mkdir /srv/cache/navidrome /srv/cache/jellyfin
-sudo chown chef:chef /srv/cache/navidrome /srv/cache/jellyfin
+sudo mkdir /srv/cache/jellyfin
+sudo chown chef:chef /srv/cache/jellyfin
 ```
 
 Per-service subdirs `/srv/cache/<service>`, owned by the writing container
 user: rootless containers running as **root** map to host `chef` → plain
-`chown chef` (navidrome's rclone, jellyfin); a future **uid-1000** service
+`chown chef` (jellyfin); a future **uid-1000** service
 needs `podman unshare chown 1000:1000 /srv/cache/<svc>` (the wanderer
 ritual).
 
@@ -543,8 +543,6 @@ Podman **auto-creates missing bind sources**: with the cache disk offline
 the **root FS** — the cache silently lands on the root disk. Gate every unit
 that binds `/srv/cache`:
 
-- navidrome: repo-tracked `systemd/user/podman-compose@navidrome.service.d/mounts.conf`
-  (`RequiresMountsFor=/srv/cache`), symlinked by `systemd/install-user-units.sh`.
 - jellyfin: extend the existing `~/.config/systemd/user/podman-compose@jellyfin.service.d/media-mounts.conf`
   to `RequiresMountsFor=/srv/media /srv/cache`, then `systemctl --user daemon-reload`.
 
@@ -553,8 +551,7 @@ failure in `systemctl --user status`), no root-FS pollution.
 
 ### Enforcement + monitoring
 
-Soft caps: each service self-limits (navidrome `--vfs-cache-max-size` 20 G
-LRU; jellyfin transcodes are transient). ext4 **project quotas**
+Soft caps: each service self-limits (jellyfin transcodes are transient). ext4 **project quotas**
 (`pquota` mount option + per-dir project ids) are the documented upgrade
 path if a noisy neighbor appears. node-exporter exposes every filesystem, so
 the generic disk-filling rule (`monitoring/vmalert/rules/resources.yml`,

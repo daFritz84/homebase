@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-## Detect albums that Navidrome splits into one album per track: groups of
-## files sharing an ALBUM name (folder name when the tag is absent — Navidrome
-## falls back to it) with >=2 distinct ARTIST and no ALBUMARTIST (TPE2), so
-## Navidrome's ALBUM+ALBUMARTIST grouping falls back to the per-track artist.
+## Detect compilation albums that split into one album per track: groups of
+## files sharing an ALBUM name (folder name when the tag is absent — players
+## fall back to it) with >=2 distinct ARTIST and no ALBUMARTIST (TPE2), so
+## ALBUM+ALBUMARTIST grouping (Nextcloud Music, Symfonium, …) falls back to
+## the per-track artist.
 ## PARTIAL = some files of the album have ALBUMARTIST and some don't; the
 ## ones without split off.
 ##

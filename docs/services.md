@@ -10,7 +10,7 @@ systemd unit. Prerequisites (Podman, firewalld, unprivileged ports, linger) are 
 - [Cockpit](#cockpit)
 - [AdGuard Home (DNS-Server)](#adguard-home-dns-server)
 - [Wanderer (Trail Database)](#wanderer-trail-database)
-- [Navidrome (Music Streaming)](#navidrome-music-streaming)
+- [Music (Nextcloud Music on Storage Share)](#music-nextcloud-music-on-storage-share)
 - [Jellyfin (Media Server)](#jellyfin-media-server)
 - [Stirling PDF (PDF Editor)](#stirling-pdf-pdf-editor)
 - [BookOrbit (Reading Space)](#bookorbit-reading-space)
@@ -554,156 +554,44 @@ Route planning falls back to the public endpoint `https://valhalla1.openstreetma
 (`VALHALLA_URL` default). Self-hosting Valhalla (multi-GB OSM extract, extra RAM/disk)
 is a future option — see the commented block in the upstream `docker-compose.yml`.
 
-## Navidrome (Music Streaming)
+## Music (Nextcloud Music on Storage Share)
 
-Personal music streaming server ([navidrome](https://www.navidrome.org)),
-Subsonic-API compatible — clients like Symfonium/dSub stream the library.
-Compose file: `navidrome/compose.yaml`. Unit: `podman-compose@navidrome`
-(shared pattern above — like Caddy/AdGuard/Homepage/Wanderer).
+The music library lives on the **Hetzner Storage Share** (Nextcloud,
+`cloud-XXXXXXXX.hbts.net`) and the **Nextcloud Music app** runs on that same
+instance — the library is local to the app, no mount needed. Navidrome was
+retired 2026-12-07 (user decision): it existed only to re-serve the same
+files through an in-container rclone FUSE mount (CAP_SYS_ADMIN container,
+VFS cache on the cache disk, mass-delete-on-empty-mount hazard, ExtAuth
+Caddy-IP coupling, `navidrome.db` backup ritual). The Music app indexed
+90+ GB in minutes and its Subsonic API is proven with Symfonium. The full
+Navidrome setup (compose, entrypoint, docs) is in git history — redeployable
+from there if the Music app ever fails (the rollback path).
 
-Single container on `caddy-proxy` (alias `navidrome`), no host ports — served
-by Caddy at `https://navidrome.sseifried.link`. The container runs as
-**root** (no `user:` directive — the in-container rclone FUSE mount needs
-CAP_SYS_ADMIN in the container userns, jellyfin doctrine), and the
-entrypoint drops to **1000:1000** via `su-exec` for the app
-(`ND_ENFORCENONROOTUSER: "true"` keeps the app's own non-root gate;
-`no-new-privileges=true` stays — a setcap-rclone variant would be blocked
-by NNP). Folders and port come from the image ENV (`ND_DATAFOLDER=/data`,
-`ND_MUSICFOLDER=/music`, `ND_PORT=4533`).
+**Clients — the app is the server, clients do the playback:**
+- **Android:** Symfonium against the Music app's Subsonic API
+  (`https://cloud-XXXXXXXX.hbts.net` + a dedicated Nextcloud app token,
+  Bitwarden `nextcloud-music-app-token`).
+- **Living-room speakers (Raumfeld streaming speaker, LAN UPnP
+  MediaRenderer):** BubbleUPnP browses the share over **WebDAV** (same app
+  token) and streams to the renderer — no music server in the path. Home
+  Assistant's Teufel/Raumfeld `media_player` integration can push a Subsonic
+  `rest/stream` URL for automations.
+- **PC:** the Music app's web UI (browser).
+- **Library management:** file-level = share + PC Nextcloud-sync-client
+  replica (the share is primary, the PC replica auto-propagates incl. tag
+  fixes; Nextcloud file versions on the share are the safety net — no
+  separate music backup, user decision 2026-12-06). App-level (playlists,
+  favorites, scrobbling) = the Music app. Tag fixes stay a PC-side job:
+  `music/tools/find-split-compilations.sh` detects split compilations on
+  the PC replica, `music/tools/fix-album-artist.sh` writes ALBUMARTIST via
+  the server's rclone remote (`rclone copy` — never deletes),
+  `music/tools/fix-all-split.sh` is the batch driver (verifies by tag on
+  the share). The Music app re-indexes changed files on its background scan.
 
-**Authelia wall + ExtAuth header SSO (single login):** Navidrome supports
-externalized authentication (navidrome.org "Externalized Authentication"):
-the Caddy wall (two_factor, `group:homebase-admins`) authenticates the
-browser, `forward_auth` copies the `Remote-User` header, and Navidrome
-auto-logs-in that user — one Authelia login end to end. Security per the
-Navidrome docs: `ND_EXTAUTH_TRUSTEDSOURCES` trusts **only Caddy's pinned
-caddy-proxy IP** (`10.89.0.200/32`, `ipv4_address` in `caddy/compose.yaml` —
-source-IP check, so other caddy-proxy containers cannot spoof the header),
-and Caddy strips client-supplied `Remote-User` (`request_header
--Remote-User`) so the header only ever comes from Authelia. **Username
-match is required:** `Remote-User` (LDAP uid `sseifried`) == Navidrome
-username (verified via `/app/navidrome user list`); a mismatch silently
-creates a fresh non-admin user with an empty library. `/rest/*` is
-**bypassed** at Caddy: Subsonic clients (Symfonium, dSub, …) send their own
-Basic/token auth per request and can never pass a cookie wall — Navidrome
-authenticates them with their own password (keep it: it is the Subsonic
-client credential); the web app's `NavidromeUI` `/rest/` calls carry the
-server-issued Subsonic credentials and work through the same bypass.
-`ND_EXTAUTH_LOGOUTURL` returns logout to Authelia (full SSO logout).
-Exposure is LAN/VPN-only via AdGuard split DNS; `*.sseifried.link` is
-already covered by the existing wildcard rewrite, so AdGuard needs **no
-change**. `navidrome.sseifried.link` is absent from
-`cloudflared/config.yml` — **never add it** (same doctrine as
-cockpit/adguard/homepage/homeassistant). Authelia down = web UI 502,
-Subsonic playback unaffected (bypassed path).
-
-Data that cannot be rebuilt: `navidrome/data/navidrome.db` — users,
-playlists, share tokens **and the auto-generated session/password secrets**
-live in the SQLite DB (there is no `.env.secret`, no Bitwarden provisioning).
-Covered by `backup-navidrome-data.sh` (see
-[operations.md](operations.md), "Navidrome data backups"); run it before every
-image bump — DB migrations are forward-only.
-
-### First run
-
-The steps below run in the service checkout — on the server that is the
-`~/src/homebase` clone.
-
-1. Rootless bind-mount ownership (same ritual as the wanderer uid-1000
-   services — container uid 1000 maps into the subuid range, a host-user-owned
-   `data/` is not writable for it):
-
-```bash
-cd navidrome
-mkdir -p data
-podman unshare chown 1000:1000 data
-```
-
-2. Prerequisites: the cache disk mounted with `/srv/cache/navidrome`
-   (host-setup.md "Cache disk"), the drop-in installed
-   (`systemd/install-user-units.sh`), and the secrets provisioned —
-   Bitwarden unlocked, `backup/install-rclone.sh` run (the host binary
-   renders the obscured pass):
-
-```bash
-cd navidrome
-NEXTCLOUD_HOST=cloud-XXXXXXXX.hbts.net NEXTCLOUD_USER=<dav-user> \
-NEXTCLOUD_MUSIC_PATH=Musik ./provision-navidrome-secrets.sh
-```
-
-3. Build and start (the `caddy-proxy` network must exist —
-   `../caddy/ensure_proxy_network.sh`):
-
-```bash
-podman-compose build   # homebase-navidrome: upstream + pinned rclone
-podman-compose up -d --force-recreate
-podman exec navidrome_navidrome_1 ls /music                             # library tree
-podman exec navidrome_navidrome_1 id -u                                 # 1000 (su-exec drop)
-podman exec navidrome_navidrome_1 touch /music/x                        # EROFS (--read-only)
-podman exec navidrome_navidrome_1 curl -fsS http://localhost:4533/ping  # -> "." (the body is a single dot)
-podman healthcheck run navidrome_navidrome_1                            # exit 0
-```
-
-4. Open `https://navidrome.sseifried.link` — the first-run form creates the
-   admin account (no `ND_ADMIN_PASSWORD` in any file; the credentials land in
-   `navidrome.db`, so back up after this step). Start the first scan
-   (Settings → Start Scan) — over WebDAV it takes a while (see "Music
-   volume").
-
-5. Deploy with the shared pattern above (unit: `podman-compose@navidrome`):
-
-```bash
-podman-compose systemd
-systemctl --user enable --now podman-compose@navidrome
-```
-
-### Music volume (Storage Share, rclone FUSE)
-
-The library lives on the **Hetzner Storage Share** (Nextcloud WebDAV — the
-same instance the restic backups use). The share is the **primary** copy;
-the PC holds a Nextcloud-sync-client replica (auto-propagated, incl. tag
-fixes) and the share keeps Nextcloud file versions — no separate music
-backup (user decision 2026-12-06). Navidrome has no remote-storage backend, so the entrypoint
-mounts the share **inside the container** via rclone FUSE at `/music`:
-rootless Podman cannot reach a host-side FUSE mount (the FUSE connection is
-bound to the mounting user namespace), so the mount lives in the container's
-namespace — `--device /dev/fuse` + `cap_add: SYS_ADMIN` (the default cap set
-excludes CAP_SYS_ADMIN → EPERM; podman's devfuse, which would remove the cap
-need, requires kernel >= 6.14 — this host runs 6.12; verified 2026-12-06).
-The image ships `fuse3` (fusermount3) and `su-exec`. `/music` is an explicit
-EMPTY bind (`./music:/music:ro`) — the upstream image declares `VOLUME
-/music`, so without the bind podman creates an anonymous volume there and
-rclone refuses to mount ("directory already mounted"); the FUSE mount covers
-the bind at runtime (`--allow-non-empty`). The remote is the proven
-backup-pipeline pattern: webdav provider `vendor=nextcloud`, configured
-ENTIRELY via `RCLONE_CONFIG_MUSIC_*` env vars (no rclone.conf —
-`--config /dev/null`), token from Bitwarden `nextcloud-music-app-token`
-(`./provision-navidrome-secrets.sh` → `.env.secret`, 0600). Env is baked in
-at container creation: token rotation needs `podman-compose up -d
---force-recreate`, not a unit restart.
-
-Key mount flags (entrypoint): `--read-only` (Navidrome's tag/lyric write
-features must never commit to the share), `--vfs-cache-mode full` with a
-**20 G LRU cap** on `/srv/cache/navidrome` (the dedicated cache disk —
-repeat plays are local; the unit is gated `RequiresMountsFor=/srv/cache`
-because podman auto-creates missing bind sources), `--vfs-read-chunk-size
-1M --vfs-read-chunk-size-limit 64M` (a scan opens every file for tags/cover
-art: 32 M chunks would download ~the whole library on the first scan, 1 M
-chunks cost ~1 MB/file; chunks double on sequential playback reads),
-`--fast-list` (Nextcloud REPORT — one listing per directory), `--tpslimit
-10` (gentle on the share).
-
-Scans: remote changes are invisible to the inotify watcher over FUSE →
-`ND_SCANNER_WATCHERENABLED=false`, `ND_SCANNER_SCHEDULE="0 4 * * *"` (daily
-04:00; incremental — only new/changed files are opened). **NEVER scan while
-the share is down**: an EMPTY mount mass-deletes the index (playlists/plays
-survive, a re-scan rebuilds); a stale mount answers EIO, which is safe.
-First scan of a 100–500 GB library: expect hours (one-time).
-
-Failure modes (share down at boot → Navidrome starts, playback errors,
-self-recovers; token revoked → 401 → re-provision + force-recreate; rclone
-death → container restart): [operations.md](operations.md) "Navidrome music
-mount".
+**Exposure:** the Storage Share is a public HTTPS endpoint (Hetzner-hosted,
+outside this stack — no Caddy/Authelia involvement); Subsonic/WebDAV clients
+authenticate with Nextcloud app tokens. Token rotation = new app token in
+the Storage Share web UI → Bitwarden → update the clients.
 
 ## Jellyfin (Media Server)
 
@@ -734,7 +622,7 @@ apply only to walled (forward-auth) apps. Exposure is LAN/VPN-only via AdGuard
 split DNS; `*.sseifried.link` is already covered by the existing wildcard
 rewrite, so AdGuard needs **no change**. `jellyfin.sseifried.link` is absent
 from `cloudflared/config.yml` — **never add it** (same doctrine as
-cockpit/adguard/homepage/homeassistant/navidrome). Caddy passes WebSockets
+cockpit/adguard/homepage/homeassistant). Caddy passes WebSockets
 through by default (required by the Jellyfin web client).
 
 **SSO setup (one-time, Jellyfin Web UI):** the plugin install + provider config
@@ -832,7 +720,7 @@ wizard creates a fresh admin. The plugin `Unregister` endpoint
 `"Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider"`,
 admin API key) is the second recovery path (needs an admin API key).
 
-**Runs as root, on purpose (no `user:` directive, unlike navidrome):** the
+**Runs as root, on purpose (no `user:` directive):** the
 official image has an empty `Config.User` (probe:
 `podman image inspect jellyfin/jellyfin:12.4 --format "{{.Config.User}}"` →
 empty). Under rootless Podman, container root maps to host `chef`, the only
@@ -1025,13 +913,13 @@ no host ports — served by Caddy at `https://stirling.sseifried.link`.
 
 **No Authelia wall, on purpose:** Stirling's REST API authenticates with
 per-request API keys (`X-API-Key`) that can never pass a `forward_auth`
-cookie wall (navidrome/jellyfin doctrine). Stirling v3 is a **native
+cookie wall (jellyfin doctrine). Stirling v3 is a **native
 Authelia OIDC client** (Home Assistant pattern, see below) — the app's own
 login gates access. Exposure is LAN/VPN-only via AdGuard split DNS;
 `*.sseifried.link` is already covered by the existing wildcard rewrite, so
 AdGuard needs **no change**. `stirling.sseifried.link` is absent from
 `cloudflared/config.yml` — **never add it** (same doctrine as
-cockpit/adguard/homepage/homeassistant/navidrome/jellyfin).
+cockpit/adguard/homepage/homeassistant/jellyfin).
 
 **Native Authelia OIDC client:** the `stirling-pdf` client is registered in
 `authelia/config/configuration.yml` (confidential + PKCE S256, argon2 digest
@@ -1062,7 +950,7 @@ and chowns the app dirs as root, then setuid's the Java app to
 `PUID`/`PGID` (image ENV default 1000, pinned in `compose.yaml`). Under
 rootless Podman container root maps to host `chef` (jellyfin mapping);
 the app process runs as uid 1000 = subuid range — chown `data/` once
-before first start (`podman unshare chown -R 1000:1000 data`, navidrome
+before first start (`podman unshare chown -R 1000:1000 data`, wanderer
 ritual).
 
 Secrets: `stirling-pdf/.env.secret` (gitignored, 0600, provisioned by
@@ -1201,13 +1089,13 @@ audiobooks, comics, PDFs. Compose file: `bookorbit/compose.yaml`. Unit:
 credentials per request (feed auth, device tokens) and can never pass a
 `forward_auth` cookie wall — BookOrbit's own
 [auth-proxies docs](https://bookorbit.app/auth-proxies/) document the
-failure (navidrome/jellyfin/stirling doctrine). BookOrbit is a **native
+failure (jellyfin/stirling doctrine). BookOrbit is a **native
 Authelia OIDC client** (stirling/HA pattern, see "BookOrbit SSO" below) —
 the app's own login gates access. Exposure is LAN/VPN-only via AdGuard
 split DNS; `*.sseifried.link` is already covered by the existing wildcard
 rewrite, so AdGuard needs **no change**. `bookorbit.sseifried.link` is
 absent from `cloudflared/config.yml` — **never add it** (same doctrine as
-cockpit/adguard/homepage/homeassistant/navidrome/jellyfin/stirling-pdf).
+cockpit/adguard/homepage/homeassistant/jellyfin/stirling-pdf).
 
 **Topology:** `app` + `postgres`; only `app` joins `caddy-proxy` (alias
 `bookorbit`, container port 3000), postgres stays on the internal
@@ -1248,13 +1136,13 @@ Covered by `backup-bookorbit-data.sh` (see
 [operations.md](operations.md), "BookOrbit data backups"); run it right
 after setup and **before every image bump** — DB migrations are
 forward-only. The `books/` library volume is NOT covered (same as
-navidrome music/ / jellyfin media/).
+jellyfin media/).
 
 ### Ownership
 
 - `books/` must be writable by container uid 1000 (uploads/Book Dock
   finalize): `podman unshare chown 1000:1000 books` once before first
-  start (navidrome ritual).
+  start (wanderer ritual).
 - `data/app` is **auto-repaired** at every start by
   `BOOKORBIT_FIX_PERMISSIONS` — no chown ritual needed.
 - `data/postgres` is chef-owned: the postgres image runs as root and
@@ -1390,11 +1278,11 @@ Troubleshooting:
 there. The real books volume is a user decision; the plan: NFS export
 mounted on the VM (fstab + `x-systemd.automount`), then swap the
 `./books:/books` volume line in `bookorbit/compose.yaml` to the mount
-point (navidrome music plan; the Jellyfin CIFS automount is the
+point (the Jellyfin CIFS automount is the
 implemented variant). World-readable is enough for scanning (NFS
 `root_squash` → the container uid 1000 reads via `o+r`); uploads/Book Dock
 finalization needs write access — NFS permission work, documented
-follow-up (same as navidrome/jellyfin).
+follow-up (same as jellyfin).
 
 ### Upgrade procedure
 
@@ -1548,7 +1436,7 @@ is empty → rootless Podman maps container root to host `chef`
 runtime dirs it creates (`data/grafana/{csv,png,pdf}`) are mapped-subuid-owned
 and mode-restricted against `chef`; a plain `tar` cannot read them (observed
 2026-11-22) — `backup-grafana-data.sh` archives via `podman unshare tar`
-(navidrome/stirling pattern).
+(stirling pattern).
 
 **Secrets** (`monitoring/.env.secret`, gitignored, 0600 —
 `provision-monitoring-secrets.sh` from Bitwarden): `GF_SECURITY_ADMIN_PASSWORD`
@@ -2350,11 +2238,8 @@ Caddy (wildcard cert)
    ├─ wanderer.sseifried.link:8443 ──► forward_auth authelia:9091 (wall) ──► wanderer:3000
    │     (tunnel-only listener: cloudflared ingresses wanderer here; :8443 is
    │     NOT published on the host, so only the tunnel can reach it)
-    ├─ adguard|metrics|alerts ──► forward_auth authelia:9091 (wall) ──► upstream
-   ├─ navidrome ──► wall + ExtAuth header SSO (Remote-User auto-login,
-   │     trusted source = Caddy pinned IP 10.89.0.200; /rest/* bypassed —
-   │     Subsonic per-request auth at the app)
-    ├─ jellyfin ──► jellyfin:8096 (native OIDC via the SSO-Auth plugin — the
+     ├─ adguard|metrics|alerts ──► forward_auth authelia:9091 (wall) ──► upstream
+     ├─ jellyfin ──► jellyfin:8096 (native OIDC via the SSO-Auth plugin — the
     │     plugin runs the OIDC flow in the browser, gates on groups→homebase-admins;
     │     no wall; API/mobile clients per-request auth; internal-only)
    ├─ cockpit.sseifried.link ──► unchanged (PAM + TOTP, no Authelia, LAN/VPN-only)
@@ -2367,7 +2252,7 @@ authelia stack: authelia (9091) ── authelia-internal ── openldap (3890)
 
 Policies (`access_control` in `authelia/config/configuration.yml`):
 **default deny**; `two_factor` for `group:homebase-admins` on AdGuard,
-VictoriaMetrics, Alertmanager, Navidrome, and Wanderer (the internet-published app —
+VictoriaMetrics, Alertmanager, and Wanderer (the internet-published app —
 admins-only since the partner account was removed, 2026-11-08; the Wanderer
 rule is evaluated only on the `:8443` tunnel listener); no rules for the
 Authelia portal (its endpoints are exempt from ACL), Homepage (no
@@ -2422,7 +2307,6 @@ Authelia wall is stacked on a native OIDC app.
 | adguard | wall | two_factor + homebase-admins |
 | metrics (VictoriaMetrics) | wall | two_factor + homebase-admins |
 | alerts (Alertmanager) | wall | two_factor + homebase-admins |
-| navidrome | wall + ExtAuth header SSO | single login (Remote-User auto-login, trusted source = Caddy pinned IP); `/rest/*` bypassed — Subsonic per-request auth at the app |
 | jellyfin | native OIDC (SSO-Auth plugin) | plugin runs the OIDC flow in the browser, gates on groups→homebase-admins; no wall; API/mobile clients authenticate per request (X-Emby-Token etc.); local form dead-ended (OIDC-only: SSO provider switch + CSS, Quick Connect off), SQL provider-flip break-glass |
 | wanderer (LAN/VPN) | native OIDC | no wall on `:443`; users-collection password method OFF (OIDC-only), PocketBase superuser break-glass |
 | wanderer (internet) | wall + native OIDC | `:8443` tunnel listener — the one documented double layer: the wall is the only admins-only edge enforcement for the public path (OIDC clients cannot express group rules) |
@@ -2856,9 +2740,9 @@ ingress would hit Caddy's `:80` redirect and loop at the edge.
 
 `cloudflared/config.yml` is the committed, auditable public-exposure
 allowlist: **wanderer + authelia ONLY**, fallback `http_status:404`.
-`cockpit`/`adguard`/`homepage`/`homeassistant`/`navidrome`/`jellyfin`/
+`cockpit`/`adguard`/`homepage`/`homeassistant`/`jellyfin`/
 `stirling` are deliberately absent — **never add them** (user decision:
-admin tools stay LAN/VPN-only; navidrome/jellyfin/stirling additionally
+admin tools stay LAN/VPN-only; jellyfin/stirling additionally
 gate on their own app logins, which a cookie wall could not serve).
 rustdesk has **no hostname at all** (not HTTP, not proxied) — never create
 a public record for it. Cockpit's exclusion is enforced 4-fold: absent

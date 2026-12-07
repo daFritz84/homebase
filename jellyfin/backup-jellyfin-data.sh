@@ -28,7 +28,7 @@ set -euo pipefail
 ##
 ## No `podman unshare` needed: the image runs as root and rootless Podman
 ## maps container root to the host user, so data/ is host-user-owned
-## (homeassistant pattern, unlike navidrome's uid-1000 dirs).
+## (homeassistant pattern).
 ##
 ## Run from the service checkout (the directory containing compose.yaml and
 ## data/) — on the server that is the ~/src/homebase checkout of this repo.

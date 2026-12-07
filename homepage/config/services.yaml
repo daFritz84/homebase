@@ -36,11 +36,6 @@
         href: https://wanderer.sseifried.link
         description: Self-hosted trail database
 
-    - Navidrome:
-        icon: navidrome
-        href: https://navidrome.sseifried.link
-        description: Personal music streaming (Subsonic API)
-
     - Jellyfin:
         icon: jellyfin
         href: https://jellyfin.sseifried.link

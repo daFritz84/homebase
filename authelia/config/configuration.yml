@@ -34,10 +34,8 @@
 #     (forward_auth trusted_proxies); Authelia trusts the proxy network.
 #   - access_control rules have no bypass_credentials / user-agent criteria —
 #     moot: HA is a native OIDC client (no wall, no bypasses) and the other
-#     walled apps (AdGuard, VictoriaMetrics, Alertmanager, Navidrome, and the
-#     Wanderer tunnel
-#     listener) need none — Navidrome's API clients (Subsonic) never reach
-#     the wall (bypassed at the Caddy layer, authenticate at the app).
+#     walled apps (AdGuard, VictoriaMetrics, Alertmanager, and the Wanderer
+#     tunnel listener) need none.
 #   - the OIDC issuer is derived from session.cookies[].authelia_url.
 #   - the legacy /api/authelia/validate endpoint is now /api/authz/forward-auth.
 
@@ -404,14 +402,6 @@ access_control:
     # Alertmanager UI — behind the wall (two_factor, homebase-admins): no native
     # OIDC. LAN/VPN-only, never in the tunnel.
     - domain: 'alerts.sseifried.link'
-      policy: 'two_factor'
-      subject: 'group:homebase-admins'
-    # Navidrome — wall + ExtAuth header SSO (two_factor, homebase-admins):
-    # forward_auth copies Remote-User, Navidrome auto-logs-in that user
-    # (trusted source = Caddy's pinned IP only, see navidrome/compose.yaml).
-    # /rest/* (Subsonic API) is bypassed at the Caddy layer — those clients
-    # authenticate per-request at the app. LAN/VPN-only, never in the tunnel.
-    - domain: 'navidrome.sseifried.link'
       policy: 'two_factor'
       subject: 'group:homebase-admins'
     # jellyfin.sseifried.link: NO rule — no forward_auth. Jellyfin is a native

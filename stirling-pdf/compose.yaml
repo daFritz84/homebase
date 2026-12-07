@@ -2,12 +2,12 @@
 # ---
 # No Authelia wall, on purpose: Stirling's REST API authenticates with
 # per-request API keys (X-API-Key) that can never pass a forward_auth cookie
-# wall (navidrome/jellyfin doctrine); Stirling v3 is a native Authelia OIDC
+# wall (jellyfin doctrine); Stirling v3 is a native Authelia OIDC
 # client (Home Assistant pattern): login redirects to Authelia (SSO
 # auto-login, one login end-to-end), the app's own password form stays
 # break-glass at /login?all. LAN/VPN-only exposure via AdGuard split DNS —
 # NEVER add stirling.sseifried.link to cloudflared/config.yml (same doctrine
-# as cockpit/adguard/homepage/homeassistant/navidrome/jellyfin).
+# as cockpit/adguard/homepage/homeassistant/jellyfin).
 # Secrets come from .env.secret (gitignored, 0600, provisioned by
 # provision-stirling-pdf-secrets.sh) via env_file — no ${VAR:?}
 # interpolation, so `docker compose config` passes with a touched
@@ -22,7 +22,7 @@
 # first start) — the entrypoint writes /usr/local/bin symlinks and
 # chowns the app dirs as root, THEN setuid's the Java app to PUID/PGID
 # (image ENV default 1000, pinned explicitly below). So NO `user:`
-# directive (unlike navidrome): rootless Podman maps container root to
+# directive: rootless Podman maps container root to
 # host chef, and the app process runs as uid 1000 = subuid range —
 # chown data/ once before first start
 # (`podman unshare chown -R 1000:1000 data`, see docs/services.md).
