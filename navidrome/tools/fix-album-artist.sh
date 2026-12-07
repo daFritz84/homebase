@@ -49,7 +49,7 @@ while IFS= read -r -d '' f; do
     mp3|MP3|flac|FLAC|m4a|M4A|ogg|OGG) ;;
     *) continue ;;
   esac
-  if ffprobe -hide_banner -loglevel error -show_entries format_tags=album_artist -of csv=p=0 "$f" | grep -q .; then
+  if [ "${FORCE:-0}" != "1" ] && ffprobe -hide_banner -loglevel error -show_entries format_tags=album_artist -of csv=p=0 "$f" | grep -q .; then
     skipped=$((skipped + 1))
     continue
   fi
