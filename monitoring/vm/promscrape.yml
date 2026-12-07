@@ -14,7 +14,9 @@
 # caddy/Caddyfile upstreams. Per-app path/status behavior from docs/services.md:
 # Jellyfin `/` is 302->/web/ (probe /web/), AdGuard `/` is 302->/login.html (probe /login.html; /health/status is
 # 401), Stirling `/` is 302->/login (probe
-# /api/v1/info/status), Homepage validates Host (probe /api/healthcheck with the
+# /api/v1/info/status), Music Player `/` is 302->/login (the SPA's own login
+# shell; probe /login — busybox wget follows the redirect, blackbox does not),
+# Homepage validates Host (probe /api/healthcheck with the
 # http_2xx_homepage module), Cockpit :9090 is HTTPS self-signed + Host-validated
 # (tcp_connect only). No ICMP (rootless has no CAP_NET_RAW).
 
@@ -91,7 +93,7 @@ scrape_configs:
           - http://jellyfin:8096/web/
           - http://stirling:8080/api/v1/info/status
           - http://bookorbit:3000/
-          - http://music-player:3000/
+          - http://music-player:3000/login
           - http://host.containers.internal:8095/login.html
           - http://host.containers.internal:8123/
           - http://grafana:3000/api/health
