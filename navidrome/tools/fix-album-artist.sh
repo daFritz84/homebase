@@ -22,7 +22,8 @@ set -euo pipefail
 ##   ./fix-album-artist.sh "Music/Death Proof OST" ["Various Artists"]
 
 SERVER="${SERVER:-chef@192.168.178.249}"
-RCLONE='$HOME/.local/bin/rclone'  # expands in the REMOTE shell (ssh string)
+# shellcheck disable=SC2016  # $HOME expands in the REMOTE shell (ssh string)
+RCLONE='$HOME/.local/bin/rclone'
 SHARE="${1:?usage: fix-album-artist.sh \"<share folder, e.g. Music/Death Proof OST>\" [albumartist]}"
 ALBUMARTIST="${2:-Various Artists}"
 
