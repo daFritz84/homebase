@@ -22,7 +22,7 @@ set -euo pipefail
 ##   ./fix-album-artist.sh "Music/Death Proof OST" ["Various Artists"]
 
 SERVER="${SERVER:-chef@192.168.178.249}"
-RCLONE='~/.local/bin/rclone'
+RCLONE='$HOME/.local/bin/rclone'  # expands in the REMOTE shell (ssh string)
 SHARE="${1:?usage: fix-album-artist.sh \"<share folder, e.g. Music/Death Proof OST>\" [albumartist]}"
 ALBUMARTIST="${2:-Various Artists}"
 
@@ -49,9 +49,9 @@ while IFS= read -r -d '' f; do
     mp3|MP3|flac|FLAC|m4a|M4A|ogg|OGG) ;;
     *) continue ;;
   esac
-  if [ "${FORCE:-0}" != "1" ] && ffprobe -hide_banner -loglevel error -show_entries format_tags=album_artist -of csv=p=0 "$f" | grep -q .; then
-    skipped=$((skipped + 1))
-    continue
+  if [ "${FORCE:-0}" != "1" ]; then
+    existing=$(ffprobe -hide_banner -loglevel error -show_entries format_tags=album_artist -of csv=p=0 "$f" 2>/dev/null || true)
+    [ -z "${existing}" ] || { skipped=$((skipped + 1)); continue; }
   fi
   ext="${f##*.}"
   out="${f%.*}.fixed.${ext}"  # keep the extension: ffmpeg picks the muxer from it

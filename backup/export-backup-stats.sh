@@ -119,9 +119,11 @@ print("%d %d 1" % (avail, used))
     fi
   fi
 fi
-printf 'nextcloud_quota_available_bytes %s\n' "${quota_avail}" >> "${out}"
-printf 'nextcloud_quota_used_bytes %s\n' "${quota_used}" >> "${out}"
-printf 'nextcloud_quota_info %s\n' "${quota_info}" >> "${out}"
+{
+  printf 'nextcloud_quota_available_bytes %s\n' "${quota_avail}"
+  printf 'nextcloud_quota_used_bytes %s\n' "${quota_used}"
+  printf 'nextcloud_quota_info %s\n' "${quota_info}"
+} >> "${out}"
 
 # Atomic replace (node_exporter reads the dir on each scrape).
 mv -f "${out}" "${TEXTFILE_DIR}/backup.prom"

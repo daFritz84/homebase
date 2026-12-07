@@ -16,7 +16,7 @@ TSV="${1:?usage: fix-all-split.sh <tsv from find-split-compilations.sh>}"
 here="$(cd "$(dirname "$0")" && pwd)"
 ok=0; fail=0; rollback=0
 
-while IFS=$'\t' read -r -u 3 kind share album na miss aa; do
+while IFS=$'\t' read -r -u 3 _ share _ _ _ aa; do
   echo "=== $kind $share -> \"$aa\""
   if "$here/fix-album-artist.sh" "$share" "$aa"; then
     # Verify on the share by TAG, not mtime: Nextcloud keeps the original
@@ -35,6 +35,7 @@ while IFS=$'\t' read -r -u 3 kind share album na miss aa; do
     # podman-compose@navidrome` to reset the mount (2026-12-07).
     rel="${share#Music/}"
     rel_q=$(printf "%s" "$rel" | sed "s/'/'\\\\''/g")
+    # shellcheck disable=SC2029  # ${rel_q} expands client-side, by design
     ssh "$SERVER" "podman exec navidrome_navidrome_1 sh -c \"rm -rf /cache/vfs/music*/'${rel_q}'\"" 2>/dev/null || true
     [ "${share_aa}" = "${aa}" ] || rollback=$((rollback + 1))
     ok=$((ok + 1))

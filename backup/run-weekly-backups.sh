@@ -51,6 +51,7 @@ mkdir -p "${STATE_DIR}"
 
 # The exporter reads these state files; the trap writes backup.prom on both
 # the success and the failure path.
+# shellcheck disable=SC2329  # invoked indirectly via the EXIT trap
 write_prom() {
   printf '%s\n' "${RUN_OK}" > "${STATE_DIR}/last-run-status"
   printf '%s\n' "$(date +%s)" > "${STATE_DIR}/last-run-timestamp"
