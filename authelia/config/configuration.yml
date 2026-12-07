@@ -404,6 +404,13 @@ access_control:
     - domain: 'alerts.sseifried.link'
       policy: 'two_factor'
       subject: 'group:homebase-admins'
+    # Music Player (subsonic-player) — behind the wall (two_factor,
+    # homebase-admins): the client has no auth of its own, the wall is the gate;
+    # the Subsonic app token lives in the browser behind it. LAN/VPN-only,
+    # never in the tunnel.
+    - domain: 'music-player.sseifried.link'
+      policy: 'two_factor'
+      subject: 'group:homebase-admins'
     # jellyfin.sseifried.link: NO rule — no forward_auth. Jellyfin is a native
     # OIDC client via the SSO-Auth plugin (the plugin runs the OIDC code flow
     # itself and gates on the `groups` claim -> homebase-admins; the forward_auth

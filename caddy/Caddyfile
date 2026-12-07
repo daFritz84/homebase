@@ -223,6 +223,20 @@ alerts.sseifried.link {
 	}
 }
 
+# Music Player (subsonic-player web client for the Storage Share's Nextcloud
+# Music app) — behind the Authelia wall (two_factor for homebase-admins): the
+# client has NO auth of its own, the wall is the gate (the Uptime Kuma/AdGuard
+# pattern); the Subsonic app token lives in the browser behind it. The SPA calls
+# the share directly (CORS echo verified 2026-12-07) — Caddy only serves the
+# app shell. LAN/VPN-only — never add to the tunnel allowlist.
+music-player.sseifried.link {
+	import tls
+	route {
+		import authelia-fa
+		reverse_proxy music-player:3000
+	}
+}
+
 # AdGuard Home — behind the Authelia wall (two_factor for homebase-admins)
 adguard.sseifried.link {
 	import tls

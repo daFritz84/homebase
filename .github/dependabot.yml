@@ -13,6 +13,7 @@ updates:
       - "/cloudflared"
       - "/bookorbit"
       - "/stirling-pdf"
+      - "/music-player"
       - "/monitoring"
     schedule:
       interval: "weekly"

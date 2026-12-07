@@ -1,0 +1,59 @@
+# music-player — subsonic-player (https://github.com/VD39/subsonic-player), a web
+# Subsonic CLIENT for the Nextcloud Music app's Subsonic API on the Storage Share
+# (docs/services.md "Music"). It is a client, not a music server: it serves the
+# Nuxt app; the browser talks to the share directly (CORS verified 2026-12-07:
+# the Music app's /rest/ preflight echoes Access-Control-Allow-Origin).
+# ---
+# KNOWN LIMITATIONS (Music app 3.3.1 Subsonic API, probed 2026-12-07): NO artist
+# browse (getArtists/getIndexes empty), NO search (search3 empty, search2 failed),
+# NO playlists (getPlaylists empty). Album + genre browse, playback (MP3/FLAC),
+# and favorites (star/unstar) work. Deployed as an album/genre player by user
+# decision 2026-12-07 despite the crippled artist/search scope — the Music web
+# UI stays the full-featured fallback.
+# DIGEST PIN: upstream publishes only :latest/:preview on Docker Hub (no semver
+# tags, probed 2026-12-07) — pin the manifest-list digest; dependabot
+# docker-compose bumps it.
+# Auth: the Music app rejects Subsonic token+salt (code 41) — log in with the
+# Bitwarden `nextcloud-music-subsonic-app` app token as the LEGACY PASSWORD
+# field (or the OpenSubsonic API-key method, `apiKeyAuthentication` extension).
+# The token lives in the browser (localStorage), gated by the Authelia wall in
+# front of this site. No secrets in this file.
+# LAN/VPN-only exposure via AdGuard split DNS (*.sseifried.link) — NEVER add
+# music-player.sseifried.link to cloudflared/config.yml.
+# Stateless: no volumes, no backup registration.
+
+services:
+  music-player:
+    image: docker.io/vd39/subsonic-player@sha256:5632efd2423f96715db09767691423dc5a6de94ba1181ea311e9df6517d70a2a
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges=true
+    # node:alpine ships a node user at 1000; the Nuxt server writes nothing to
+    # disk, so run non-root (rootless Podman maps it into the subuid range)
+    user: "1000:1000"
+    environment:
+      # pre-fills the login screen's server URL (non-secret public endpoint);
+      # the client appends /rest/<method>.view to this base
+      NUXT_PUBLIC_SERVER_URL: https://nx32834.your-storageshare.de/index.php/apps/music/subsonic
+      NUXT_PUBLIC_MAIN_APP_TITLE: Music
+      NUXT_PUBLIC_SHOW_PODCASTS: "false"
+      NUXT_PUBLIC_SHOW_RADIO_STATIONS: "false"
+    networks:
+      caddy-proxy:
+        aliases:
+          - music-player
+    healthcheck:
+      # alpine busybox wget; the Nuxt server answers 200 on / (SSR shell)
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 15s
+      retries: 10
+      start_period: 30s
+      timeout: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+networks:
+  caddy-proxy:
+    external: true

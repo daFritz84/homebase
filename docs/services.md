@@ -11,6 +11,7 @@ systemd unit. Prerequisites (Podman, firewalld, unprivileged ports, linger) are 
 - [AdGuard Home (DNS-Server)](#adguard-home-dns-server)
 - [Wanderer (Trail Database)](#wanderer-trail-database)
 - [Music (Nextcloud Music on Storage Share)](#music-nextcloud-music-on-storage-share)
+- [Music Player (subsonic-player web client)](#music-player-subsonic-player-web-client)
 - [Jellyfin (Media Server)](#jellyfin-media-server)
 - [Stirling PDF (PDF Editor)](#stirling-pdf-pdf-editor)
 - [BookOrbit (Reading Space)](#bookorbit-reading-space)
@@ -570,13 +571,17 @@ from there if the Music app ever fails (the rollback path).
 **Clients — the app is the server, clients do the playback:**
 - **Android:** Symfonium against the Music app's Subsonic API
   (`https://cloud-XXXXXXXX.hbts.net` + a dedicated Nextcloud app token,
-  Bitwarden `nextcloud-music-app-token`).
+  Bitwarden `nextcloud-music-subsonic-app`; the Subsonic API rejects
+  token+salt auth (code 41) — legacy `p=` password auth only, and app tokens
+  authenticate only as `p=`).
 - **Living-room speakers (Raumfeld streaming speaker, LAN UPnP
-  MediaRenderer):** BubbleUPnP browses the share over **WebDAV** (same app
-  token) and streams to the renderer — no music server in the path. Home
+  MediaRenderer):** BubbleUPnP browses the share over **WebDAV** (Bitwarden
+  `nextcloud-music-app-token`) and streams to the renderer — no music server
+  in the path. Home
   Assistant's Teufel/Raumfeld `media_player` integration can push a Subsonic
   `rest/stream` URL for automations.
-- **PC:** the Music app's web UI (browser).
+- **PC:** the Music app's web UI (browser, full-featured) + the walled
+  subsonic-player web client (album/genre scope — see "Music Player" below).
 - **Library management:** file-level = share + PC Nextcloud-sync-client
   replica (the share is primary, the PC replica auto-propagates incl. tag
   fixes; Nextcloud file versions on the share are the safety net — no
@@ -592,6 +597,47 @@ from there if the Music app ever fails (the rollback path).
 outside this stack — no Caddy/Authelia involvement); Subsonic/WebDAV clients
 authenticate with Nextcloud app tokens. Token rotation = new app token in
 the Storage Share web UI → Bitwarden → update the clients.
+
+## Music Player (subsonic-player web client)
+
+Web client ([VD39/subsonic-player](https://github.com/VD39/subsonic-player))
+against the Music app's Subsonic API — a PC browser player role, NOT a music
+server (the app shell is all Caddy serves; the browser talks to the share
+directly, CORS preflight echo verified 2026-12-07). Compose file:
+`music-player/compose.yaml`. Unit: `podman-compose@music-player` (shared
+pattern above). Site: `music-player.sseifried.link` behind the Authelia wall
+(two_factor, `group:homebase-admins` — the client has no auth of its own, the
+wall is the gate, the Uptime Kuma/AdGuard pattern); the Subsonic app token
+lives in the browser (localStorage) behind the wall. LAN/VPN-only via AdGuard
+split DNS — never in the tunnel. Stateless: no volumes, no backup
+registration.
+
+**Scope — crippled by the Music app's Subsonic API (3.3.1, probed
+2026-12-07):** works = album browse (`getAlbumList2`/`getAlbum`,
+OpenSubsonic `name`), genres, playback (MP3 + FLAC `stream`), favorites
+(star/unstar round-trip), OpenSubsonic `apiKeyAuthentication`.
+Broken/empty = **artist browse** (`getArtists`/`getIndexes` return 0; the
+Künstler/Ordner pseudo-folders from `getMusicFolders` are not navigable),
+**search** (`search3` empty for known album names, `search2` failed),
+**playlists** (`getPlaylists` empty while the app UI holds the imported
+M3Us). The Phase 4 gate recommended STOP; deployed anyway by user decision
+2026-12-07 as an album/genre player — the Music web UI stays the
+full-featured fallback (artists, search, playlists). Re-evaluate if a Music
+app release ships artist/search/playlist support in its Subsonic API.
+
+**Login:** server URL pre-filled via `NUXT_PUBLIC_SERVER_URL` (the share's
+`/index.php/apps/music/subsonic` base); username `s.seifried`; password =
+Bitwarden `nextcloud-music-subsonic-app` app token in the **legacy password**
+field (token+salt is rejected, code 41; the OpenSubsonic API-key method also
+works).
+
+**Image pin:** upstream publishes only `:latest`/`:preview` on Docker Hub (no
+semver tags, probed 2026-12-07) — the compose pins the manifest-list digest;
+dependabot docker-compose bumps it.
+
+**Rollback:** `systemctl --user disable --now podman-compose@music-player` +
+remove the Caddy site block + the Authelia rule + the homepage card + the
+promscrape target; the Music web UI is the standing fallback.
 
 ## Jellyfin (Media Server)
 

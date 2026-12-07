@@ -23,6 +23,7 @@ podman-compose@<project>`**. Runbook: `deploy` skill.
 `jellyfin`→`@jellyfin` (`jellyfin/data/`) · `stirling-pdf`→`@stirling-pdf`
 (`stirling-pdf/data/configs/` user DB+keys, `stirling-pdf/data/storage/`) ·
 `bookorbit`→`@bookorbit` (`bookorbit/data/postgres/` pgvector DB, `bookorbit/data/app/`) ·
+`music-player`→`@music-player` (stateless web client of the Storage Share Music app) ·
 `homeassistant`→`@homeassistant`
 (`config/.storage/`, `secrets.yaml`) · `authelia`→`@authelia` (LDAP users, sqlite factors,
 `config/keys/`) · `cloudflared`→`@cloudflared` (tunnel credentials JSON, gitignored) ·
@@ -84,7 +85,7 @@ yamllint lints only `homepage/config/` and `monitoring/` against the root `.yaml
   rendered LDIF, `homeassistant/config/secrets.yaml` are gitignored. Never write secret values to
   tracked files; never print them.
 - Authelia down = walled apps (AdGuard UI, VictoriaMetrics UI, Alertmanager UI,
-  Wanderer via the tunnel `:8443` listener) 502. OIDC-only login (user decision 2026-11-19): the native OIDC clients expose **no**
+  Music Player UI, Wanderer via the tunnel `:8443` listener) 502. OIDC-only login (user decision 2026-11-19): the native OIDC clients expose **no**
   local login form; Authelia-down web-login recovery = SSH (shell is the root of trust):
   Jellyfin keeps serving, only its SSO login redirect fails (break-glass: unit stopped,
   SQL `UPDATE Users SET AuthenticationProviderId='Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider',
