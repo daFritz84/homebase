@@ -26,17 +26,6 @@ while IFS=$'\t' read -r -u 3 _ share _ _ _ aa; do
     share_aa=$(ffprobe -hide_banner -loglevel error -show_entries format_tags=album_artist -of csv=p=0 /tmp/kilo/probe-share.bin 2>/dev/null || true)
     echo "[*] share tag check: album_artist='${share_aa}' (want '${aa}')"
     [ "${share_aa}" = "${aa}" ] || echo "[WARN] share tag mismatch for ${share} — PC client rollback?"
-    # Stale VFS cache entries of changed files cause rclone Content-Range
-    # IO errors (size mismatch) -> drop the folder's cache subtree. The glob
-    # must stay OUTSIDE the quotes (a fully-quoted path never expands) and
-    # the path must be quoted (folder names contain spaces). Dropping the
-    # on-disk cache is NOT enough: the mount keeps inodes in RAM, so a
-    # rescan of changed files needs `systemctl --user restart
-    # podman-compose@navidrome` to reset the mount (2026-12-07).
-    rel="${share#Music/}"
-    rel_q=$(printf "%s" "$rel" | sed "s/'/'\\\\''/g")
-    # shellcheck disable=SC2029  # ${rel_q} expands client-side, by design
-    ssh "$SERVER" "podman exec navidrome_navidrome_1 sh -c \"rm -rf /cache/vfs/music*/'${rel_q}'\"" 2>/dev/null || true
     [ "${share_aa}" = "${aa}" ] || rollback=$((rollback + 1))
     ok=$((ok + 1))
   else

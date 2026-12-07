@@ -20,7 +20,7 @@ set -euo pipefail
 ## `podman pod stop`s the pod (idempotent) and refuses to archive if any
 ## container is still up — guaranteeing a quiesced snapshot.
 ##
-## Archives via `podman unshare tar cf` (navidrome/stirling pattern): the
+## Archives via `podman unshare tar cf` (stirling pattern): the
 ## image runs as the grafana user (uid 472) and creates the runtime dirs
 ## data/grafana/{csv,png,pdf} owned by the mapped subuid, mode-restricted
 ## against the host user — a plain tar fails on them (observed 2026-11-22:

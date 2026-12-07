@@ -121,35 +121,6 @@ wanderer.sseifried.link:8443 {
 	}
 }
 
-# Navidrome (music streaming) — Authelia wall + ExtAuth header SSO (single
-# login, navidrome.org "Externalized Authentication"): the wall
-# (two_factor, group:homebase-admins) authenticates the browser, forward_auth
-# copies the Remote-User header (the authelia-fa snippet), and Navidrome
-# auto-logs-in that user (ND_EXTAUTH_TRUSTEDSOURCES trusts ONLY Caddy's
-# pinned IP 10.89.0.200 — caddy/compose.yaml; the Remote-User header name is
-# Navidrome's default). `request_header -Remote-User` strips any
-# client-supplied header BEFORE the wall (docs security rule #1: the header
-# must only ever come from Authelia). /rest/* BYPASSED: Subsonic clients
-# (Symfonium, dSub, …) send their own Basic/token auth per request and can
-# never pass a cookie wall — Navidrome authenticates them (header absent →
-# standard Subsonic scheme); the web app's NavidromeUI /rest/ calls carry the
-# server-issued Subsonic credentials and work through the same bypass.
-# Remote-User (LDAP uid sseifried) == Navidrome username (verified via
-# `/app/navidrome user list`). LAN/VPN-only exposure (AdGuard split DNS) —
-# never add to the tunnel allowlist.
-navidrome.sseifried.link {
-	import tls
-	request_header -Remote-User
-	@subsonic path /rest/*
-	handle @subsonic {
-		reverse_proxy navidrome:4533
-	}
-	handle {
-		import authelia-fa
-		reverse_proxy navidrome:4533
-	}
-}
-
 # Jellyfin (media server) — NO wall (user decision 2026-11-14, same
 # experiment): Jellyfin has no native OIDC; a forward_auth wall gates only
 # the browser web UI and Jellyfin's own login still follows it (the web
@@ -167,7 +138,7 @@ jellyfin.sseifried.link {
 
 # Stirling PDF (PDF editor/processor) — NO forward_auth wall, on purpose: the
 # REST API authenticates with per-request API keys that can never pass a
-# forward_auth cookie wall (navidrome/jellyfin doctrine); Stirling is a native
+# forward_auth cookie wall (jellyfin doctrine); Stirling is a native
 # Authelia OIDC client (like Home Assistant): login redirects to Authelia
 # (SSO auto-login), the app's password form stays break-glass at /login?all.
 # LAN/VPN-only exposure (AdGuard split DNS) — never add to the tunnel allowlist.
@@ -178,7 +149,7 @@ stirling.sseifried.link {
 
 # BookOrbit (reading space) — NO forward_auth wall, on purpose: OPDS/KOReader/Kobo
 # clients send their own credentials per request and can never pass a forward_auth
-# cookie wall (BookOrbit's auth-proxy docs document the failure; navidrome/jellyfin/
+# cookie wall (BookOrbit's auth-proxy docs document the failure; jellyfin/
 # stirling doctrine); BookOrbit is a native Authelia OIDC client (stirling/HA
 # pattern): login redirects to Authelia (SSO), the app's password form stays
 # break-glass. LAN/VPN-only exposure (AdGuard split DNS) — never add to the tunnel

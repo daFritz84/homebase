@@ -19,9 +19,7 @@ podman-compose@<project>`**. Runbook: `deploy` skill.
 ## Services (dir → unit · data that cannot be rebuilt)
 
 `caddy`→`@caddy` · `adguard-home`→`@adguard-home` · `homepage`→`@homepage` ·
-`wanderer`→`@wanderer` (`wanderer/data/`) · `navidrome`→`@navidrome` (`navidrome/data/navidrome.db`;
-music library on the Hetzner Storage Share, mounted in-container via rclone FUSE, VFS cache on
-`/srv/cache/navidrome`) ·
+`wanderer`→`@wanderer` (`wanderer/data/`) ·
 `jellyfin`→`@jellyfin` (`jellyfin/data/`) · `stirling-pdf`→`@stirling-pdf`
 (`stirling-pdf/data/configs/` user DB+keys, `stirling-pdf/data/storage/`) ·
 `bookorbit`→`@bookorbit` (`bookorbit/data/postgres/` pgvector DB, `bookorbit/data/app/`) ·
@@ -36,8 +34,8 @@ the `node-exporter`, `podman-stats-export.timer`, `backup-all.timer`, `backup-ve
 `backup/` (no compose unit — the `backup-all`/`backup-verify` timers run the restic offsite
 pipeline to the Hetzner Storage Share; retention knobs in `backup/backup.conf`, concept +
 restore runbook in `docs/operations.md` "Backups").
-Dedicated 118 GB cache disk mounted at `/srv/cache` (rebuildable caches only — navidrome rclone
-VFS cache, jellyfin transcodes; units gated `RequiresMountsFor=/srv/cache`; irreplaceable data
+Dedicated 118 GB cache disk mounted at `/srv/cache` (rebuildable caches only — jellyfin
+transcodes; units gated `RequiresMountsFor=/srv/cache`; irreplaceable data
 stays in the checkouts) — `docs/host-setup.md` "Cache disk".
 Images, tags, ports: read each `compose.yaml`.
 
@@ -80,14 +78,13 @@ yamllint lints only `homepage/config/` and `monitoring/` against the root `.yaml
 - New/changed `.env` / `.env.secret` keys need `podman-compose up -d --force-recreate` in the
   service dir, **not** a unit restart (env is baked in at container creation).
 - Secrets come from Bitwarden CLI: `provision-*-secrets.sh` (caddy, wanderer, authelia,
-  cloudflared, rustdesk, monitoring, navidrome) generates them; `homepage/.env` is provisioned
+  cloudflared, rustdesk, monitoring) generates them; `homepage/.env` is provisioned
   manually per `docs/services.md`.
   `.env*`, `authelia/config/keys/`, `cloudflared/credentials.json`,
   rendered LDIF, `homeassistant/config/secrets.yaml` are gitignored. Never write secret values to
   tracked files; never print them.
-- Authelia down = walled apps (AdGuard UI, VictoriaMetrics UI, Alertmanager UI, Navidrome web UI,
-  Wanderer via the tunnel `:8443` listener) 502; Navidrome Subsonic playback unaffected (bypassed
-  `/rest/*`). OIDC-only login (user decision 2026-11-19): the native OIDC clients expose **no**
+- Authelia down = walled apps (AdGuard UI, VictoriaMetrics UI, Alertmanager UI,
+  Wanderer via the tunnel `:8443` listener) 502. OIDC-only login (user decision 2026-11-19): the native OIDC clients expose **no**
   local login form; Authelia-down web-login recovery = SSH (shell is the root of trust):
   Jellyfin keeps serving, only its SSO login redirect fails (break-glass: unit stopped,
   SQL `UPDATE Users SET AuthenticationProviderId='Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider',
@@ -108,7 +105,7 @@ yamllint lints only `homepage/config/` and `monitoring/` against the root `.yaml
   Cockpit, Homepage, VPN, SSH are break-glass.
 - Update-coupling gotchas (Cloudflare plugin pin in `caddy/Dockerfile`, `caddy-proxy` CIDR ↔
   `trusted_proxies static` in `caddy/Caddyfile`; Caddy's pinned `ipv4_address` 10.89.0.200 ↔
-  `ND_EXTAUTH_TRUSTEDSOURCES` in `navidrome/compose.yaml`; HA's `trusted_proxies` is UI-managed in
+  the blackbox probe target in `monitoring/vm/promscrape.yml`; HA's `trusted_proxies` is UI-managed in
   `.storage/http` — must be `127.0.0.1`+`::1`, NOT the CIDR, and NOT in `configuration.yaml`;
   Jellyfin SSO-Auth plugin 4.0.0.4 provider needs "Disable Pushed Authorization" + a **hex**
   client secret (Bitwarden `authelia-oidc-jellyfin-secret`) — PAR and a `+` in the secret both

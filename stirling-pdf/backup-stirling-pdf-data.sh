@@ -57,8 +57,7 @@ fi
 echo "[*] Archiving data/ (excluding data/logs) -> ${ARCHIVE}"
 # podman unshare: the app (uid 1000) creates dirs mode 700 owned by
 # container uid 1000 (= subuid 100999) — the host user cannot read them;
-# namespace uid 0 has DAC override over the whole mapped range (navidrome
-# pattern).
+# namespace uid 0 has DAC override over the whole mapped range.
 podman unshare tar cf "${ARCHIVE}" --exclude='data/logs' data/
 
 trap - EXIT

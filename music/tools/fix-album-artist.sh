@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-## Fix multi-artist compilation grouping in Navidrome: albums where every
-## track has a different ARTIST and NO ALBUMARTIST (TPE2) split into one
-## album per track (Navidrome groups by ALBUM + ALBUMARTIST, falling back to
-## the track artist). This tool writes ALBUMARTIST into every audio file of
-## one share folder that lacks it — losslessly (ffmpeg -c copy, no re-encode,
-## embedded cover art and all other tags preserved).
+## Fix multi-artist compilation grouping: albums where every track has a
+## different ARTIST and NO ALBUMARTIST (TPE2) split into one album per track
+## in players that group by ALBUM + ALBUMARTIST with fallback to the track
+## artist (Nextcloud Music, Symfonium, …). This tool writes ALBUMARTIST into
+## every audio file of one share folder that lacks it — losslessly
+## (ffmpeg -c copy, no re-encode, embedded cover art and all other tags
+## preserved).
 ##
-## The library lives on the Storage Share and Navidrome's mount is read-only
-## by design, so the fix touches the files on the share: the folder is
-## downloaded via the server's rclone (the backup-pipeline remote), fixed
-## locally with ffmpeg, uploaded back (rclone copy — never deletes), and the
-## daily Navidrome scan (04:00) re-imports the changed files.
+## The library lives on the Storage Share, so the fix touches the files on
+## the share: the folder is downloaded via the server's rclone (the
+## backup-pipeline remote), fixed locally with ffmpeg, uploaded back (rclone
+## copy — never deletes); the Nextcloud Music app re-indexes the changed
+## files on its background scan.
 ##
 ## The share is the primary copy; the PC holds a Nextcloud-sync-client
 ## replica, so the changed files propagate to the PC automatically.
@@ -72,5 +73,5 @@ scp -r "${tmp_local}/." "${SERVER}:${tmp_server}/"
 ssh "$SERVER" 'read -r SHARE; cd ~/src/homebase/backup && set -a && . ./.env.secret && set +a && '"$RCLONE"' copy "'"$tmp_server"'"/ homebase:"$SHARE" && rm -r "'"$tmp_server"'"' <<< "$SHARE"
 
 echo
-echo "[✓] Done. The daily Navidrome scan (04:00) re-imports the changed files"
+echo "[✓] Done. The Nextcloud Music app re-indexes the changed files"
 echo "    (modtime changed). The PC's Nextcloud sync client picks them up."

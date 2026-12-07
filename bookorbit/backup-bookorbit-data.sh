@@ -7,7 +7,7 @@ set -euo pipefail
 ## losing it means a fresh instance (see docs/operations.md, "BookOrbit data
 ## backups"). data/app (covers, Book Dock staging, derived data) is partially
 ## rebuildable via rescan, but included for a complete restore. The books/
-## library volume is NOT covered (same as navidrome music/ / jellyfin media/).
+## library volume is NOT covered (same as jellyfin media/).
 ##
 ## Run it right after setup (the DB then holds users + OIDC links) and
 ## **before every image bump** (DB migrations are forward-only).
@@ -59,8 +59,8 @@ fi
 echo "[*] Archiving data/ -> ${ARCHIVE}"
 # podman unshare: the app (uid 1000) creates dirs mode 700 owned by
 # container uid 1000 (= subuid 100999) — the host user cannot read them;
-# namespace uid 0 has DAC override over the whole mapped range (navidrome/
-# stirling pattern).
+# namespace uid 0 has DAC override over the whole mapped range (stirling
+# pattern).
 podman unshare tar cf "${ARCHIVE}" data/
 
 trap - EXIT

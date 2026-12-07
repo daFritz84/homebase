@@ -8,8 +8,7 @@ set -euo pipefail
 ## What it proves, end to end, against the LIVE offsite repo:
 ##   1. the app token + repo key decrypt the repo (restic restore latest);
 ##   2. every archive in the snapshot is a readable tar (tar -tf);
-##   3. the navidrome SQLite DB passes PRAGMA integrity_check;
-##   4. the authelia LDIF dump parses (non-empty, has dn: entries).
+##   3. the authelia LDIF dump parses (non-empty, has dn: entries).
 ##
 ## Read-only against the repo; restores into a temp dir under /tmp and removes
 ## it. Run from the backup directory on the server:
@@ -47,33 +46,6 @@ while IFS= read -r -d '' archive; do
     fails=$((fails + 1))
   fi
 done < <(find "${target}" -name '*.tar' -print0)
-
-echo "[*] navidrome SQLite integrity_check"
-navidrome_archive="$(find "${target}" -name 'navidrome-data-*.tar' -print -quit)"
-if [ -n "${navidrome_archive}" ]; then
-  stage="$(mktemp -d "${target}/nd.XXXXXX")"
-  if tar -xf "${navidrome_archive}" -C "${stage}" 2>/dev/null; then
-    db="$(find "${stage}" -name 'navidrome.db' -print -quit)"
-    if [ -n "${db}" ]; then
-      result="$(python3 -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute(sys.argv[2]).fetchone()[0])' "${db}" "PRAGMA integrity_check" 2>/dev/null || echo error)"
-      if [ "${result}" = "ok" ]; then
-        echo "    [ok] navidrome.db integrity_check: ok"
-      else
-        echo "    [FAIL] navidrome.db integrity_check: ${result}" >&2
-        fails=$((fails + 1))
-      fi
-    else
-      echo "    [FAIL] navidrome.db not found in the archive" >&2
-      fails=$((fails + 1))
-    fi
-  else
-    echo "    [FAIL] navidrome archive did not extract" >&2
-    fails=$((fails + 1))
-  fi
-else
-  echo "    [FAIL] no navidrome archive in the snapshot" >&2
-  fails=$((fails + 1))
-fi
 
 echo "[*] authelia LDIF dump parses"
 authelia_archive="$(find "${target}" -name 'authelia-*.tar' -print -quit)"
