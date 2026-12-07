@@ -52,6 +52,15 @@
         href: https://bookorbit.sseifried.link
         description: Self-hosted reading space (ebooks, audiobooks, comics)
 
+    - Music Player:
+        # subsonic-player web client for the Storage Share's Nextcloud Music
+        # app — album/genre browse + playback + favorites only (the Music app's
+        # Subsonic API has no artists/search/playlists, docs/services.md
+        # "Music Player"); the Music web UI stays the full-featured fallback
+        icon: subsonic
+        href: https://music-player.sseifried.link
+        description: subsonic-player — Music app albums & genres (no artists/search)
+
     - Home Assistant:
         # dashboard-icons filename is hyphenated; bare "homeassistant" 404s
         icon: home-assistant

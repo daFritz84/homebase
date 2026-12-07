@@ -39,8 +39,9 @@ jobs:
           # cloudflared needs no stub: no env_file (credentials.json is a
           # bind-mount, and volume targets need not exist for `config`)
           # jellyfin needs no stub: no env_file (config lives in data/jellyfin.xml)
+          # music-player needs no stub: no env_file (all env is literal non-secret)
           # uptime-kuma/beszel are retired (replaced by monitoring/)
-          for f in caddy adguard-home homeassistant homepage wanderer authelia cloudflared jellyfin stirling-pdf bookorbit rustdesk monitoring; do
+          for f in caddy adguard-home homeassistant homepage wanderer authelia cloudflared jellyfin stirling-pdf bookorbit music-player rustdesk monitoring; do
             echo "::group::$f"
             docker compose -f "$f/compose.yaml" config -q
             echo "::endgroup::"

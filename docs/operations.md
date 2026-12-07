@@ -18,6 +18,7 @@ systemctl --user status podman-compose@wanderer
 systemctl --user status podman-compose@jellyfin
 systemctl --user status podman-compose@stirling-pdf
 systemctl --user status podman-compose@bookorbit
+systemctl --user status podman-compose@music-player
 systemctl --user status podman-compose@monitoring
 systemctl --user status node-exporter
 systemctl --user status podman-stats-export.timer
@@ -450,6 +451,9 @@ podman-compose pull
 cd ../bookorbit
 podman-compose pull
 
+cd ../music-player
+podman-compose pull
+
 cd ../monitoring
 podman-compose pull
 
@@ -478,6 +482,7 @@ systemctl --user restart podman-compose@wanderer
 systemctl --user restart podman-compose@jellyfin
 systemctl --user restart podman-compose@stirling-pdf
 systemctl --user restart podman-compose@bookorbit
+systemctl --user restart podman-compose@music-player
 systemctl --user restart podman-compose@monitoring
 systemctl --user restart node-exporter
 systemctl --user restart podman-compose@homeassistant
@@ -513,6 +518,7 @@ podman logs --tail=50 <wanderer-web-container>
 podman logs --tail=50 jellyfin_jellyfin_1
 podman logs --tail=50 stirling-pdf_stirling-pdf_1
 podman logs --tail=50 bookorbit_app_1
+podman logs --tail=50 music-player_music-player_1
 podman logs --tail=50 monitoring_victoriametrics_1
 podman logs --tail=50 monitoring_vmalert_1
 podman logs --tail=50 monitoring_grafana_1
@@ -1106,11 +1112,12 @@ Notes:
 
 Recovery is automatic when Proxmox VM autostart is enabled: set `onboot: 1` on the VM
 (`qm set <VMID> --onboot 1`). Once the host is back, linger (see
-[host-setup.md](host-setup.md)) starts all eleven compose user units —
+[host-setup.md](host-setup.md)) starts all twelve compose user units —
 `podman-compose@caddy`, `podman-compose@adguard-home`, `podman-compose@homepage`,
 `podman-compose@wanderer`, `podman-compose@jellyfin`,
 `podman-compose@stirling-pdf`, `podman-compose@bookorbit`,
-`podman-compose@monitoring`, `podman-compose@homeassistant`,
+`podman-compose@music-player`, `podman-compose@monitoring`,
+`podman-compose@homeassistant`,
 `podman-compose@authelia` and
 `podman-compose@cloudflared` — plus the `node-exporter` user unit and the
 `podman-stats-export.timer` + `fritzbox-stats-export.timer` (enabled via

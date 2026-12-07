@@ -91,6 +91,7 @@ scrape_configs:
           - http://jellyfin:8096/web/
           - http://stirling:8080/api/v1/info/status
           - http://bookorbit:3000/
+          - http://music-player:3000/
           - http://host.containers.internal:8095/login.html
           - http://host.containers.internal:8123/
           - http://grafana:3000/api/health
