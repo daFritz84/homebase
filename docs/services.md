@@ -570,10 +570,13 @@ from there if the Music app ever fails (the rollback path).
 **Clients — the app is the server, clients do the playback:**
 - **Android:** Symfonium against the Music app's Subsonic API
   (`https://cloud-XXXXXXXX.hbts.net` + a dedicated Nextcloud app token,
-  Bitwarden `nextcloud-music-app-token`).
+  Bitwarden `nextcloud-music-subsonic-app`; the Subsonic API rejects token+salt
+  auth (code 41) — legacy `p=` password auth only, and app tokens authenticate
+  only as `p=`).
 - **Living-room speakers (Raumfeld streaming speaker, LAN UPnP
-  MediaRenderer):** BubbleUPnP browses the share over **WebDAV** (same app
-  token) and streams to the renderer — no music server in the path. Home
+  MediaRenderer):** BubbleUPnP browses the share over **WebDAV** (Bitwarden
+  `nextcloud-music-app-token`) and streams to the renderer — no music server
+  in the path. Home
   Assistant's Teufel/Raumfeld `media_player` integration can push a Subsonic
   `rest/stream` URL for automations.
 - **PC:** the Music app's web UI (browser).
@@ -592,6 +595,19 @@ from there if the Music app ever fails (the rollback path).
 outside this stack — no Caddy/Authelia involvement); Subsonic/WebDAV clients
 authenticate with Nextcloud app tokens. Token rotation = new app token in
 the Storage Share web UI → Bitwarden → update the clients.
+
+**subsonic-player evaluated and rejected (2026-12-07, Phase 4 gate):** the
+Music app's Subsonic API (3.3.1) passes CORS (preflight 200 +
+`Access-Control-Allow-Origin` echo), album browse (`getAlbumList2`/`getAlbum`,
+OpenSubsonic `name`), genres, MP3 `stream`, star/unstar, and app-token auth
+(`apiKeyAuthentication` extension) — but returns **no artists**
+(`getArtists`/`getIndexes` empty; the Künstler/Ordner pseudo-folders from
+`getMusicFolders` are not navigable), **no search** (`search3` empty for known
+album names, `search2` failed), and **no playlists** (`getPlaylists` empty
+while the app UI holds the imported M3Us). subsonic-player's primary browse is
+the artist index, so it would be crippled. Decision: keep the Music web UI as
+the PC player; do not deploy `vd39/subsonic-player`. Re-evaluate only if a
+Music app release ships artist/search/playlist support in its Subsonic API.
 
 ## Jellyfin (Media Server)
 
