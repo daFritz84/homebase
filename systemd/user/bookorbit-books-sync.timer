@@ -1,0 +1,10 @@
+[Unit]
+Description=Push the BookOrbit library to the Storage Share hourly (feeds books_sync.prom)
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=15m
+
+[Install]
+WantedBy=timers.target

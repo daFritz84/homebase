@@ -1,0 +1,40 @@
+---
+# vmalert rules — BookOrbit library sync (books_sync.prom textfile,
+# docs/operations.md "Books library sync"). The Storage Share Sync/Books
+# folder is the one-way offsite replica of the /srv/books master; staleness
+# means the replica drifts (hourly timer, so 26 h = a missed day).
+groups:
+  - name: books-sync
+    rules:
+      - alert: BooksSyncStale
+        expr: >-
+          time() - books_sync_last_success_timestamp_seconds > 26*3600
+        for: 6h
+        labels:
+          severity: warning
+        annotations:
+          summary: "BookOrbit library sync stale on {{ $labels.instance }}"
+          description: "No successful Share push in 26 h (hourly timer —
+            journalctl --user -u bookorbit-books-sync.service; token
+            expired? WAN down?)"
+      - alert: BooksSyncStaleCritical
+        expr: >-
+          time() - books_sync_last_success_timestamp_seconds > 72*3600
+        for: 6h
+        labels:
+          severity: critical
+        annotations:
+          summary: "BookOrbit library replica critically stale on
+            {{ $labels.instance }}"
+          description: "No successful Share push in 3 d — the offsite copy
+            of the book library is drifting (docs/operations.md
+            \"Books library sync\")"
+      - alert: BooksSyncFailed
+        expr: books_sync_ok == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "BookOrbit library sync failed on {{ $labels.instance }}"
+          description: "books_sync_ok == 0 (rclone sync to the Share; token
+            expired? quota full? WAN down?)"

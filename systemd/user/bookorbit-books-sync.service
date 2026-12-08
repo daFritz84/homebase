@@ -1,0 +1,16 @@
+[Unit]
+Description=Push the BookOrbit library master to the Storage Share (rclone sync mirror)
+Documentation=file:///home/chef/src/homebase/docs/operations.md
+# Runs bookorbit/sync-books-to-share.sh: one-way mirror /srv/books ->
+# books:Sync/Books (the offsite replica; the Share copy is server-owned —
+# the PC client must exclude it). The script sources bookorbit/.env.secret
+# itself (the backup/run-weekly-backups.sh pattern — NO EnvironmentFile=)
+# and writes books_sync.prom to the node_exporter textfile dir on both
+# paths (alerts: monitoring/vmalert/rules/books.yml).
+
+[Service]
+Type=oneshot
+ExecStart=%h/src/homebase/bookorbit/sync-books-to-share.sh
+# First run uploads the full tree (~1.1 GB) over the WAN; steady-state runs
+# transfer deltas only.
+TimeoutStartSec=30m

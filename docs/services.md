@@ -1191,14 +1191,16 @@ Data that cannot be rebuilt:
 Covered by `backup-bookorbit-data.sh` (see
 [operations.md](operations.md), "BookOrbit data backups"); run it right
 after setup and **before every image bump** — DB migrations are
-forward-only. The `books/` library volume is NOT covered (same as
-jellyfin media/).
+forward-only. The `/srv/books` library is NOT in this archive (same as
+jellyfin media/) — it is covered by the one-way rclone mirror to the
+Storage Share (`bookorbit-books-sync.timer`, "Books volume" below).
 
 ### Ownership
 
-- `books/` must be writable by container uid 1000 (uploads/Book Dock
-  finalize): `podman unshare chown 1000:1000 books` once before first
-  start (wanderer ritual).
+- `/srv/books` (the library master, "Books volume" below) must be
+  writable by container uid 1000 (uploads/Book Dock finalize):
+  `sudo mkdir -p /srv/books && sudo chown chef:chef /srv/books`, then
+  `podman unshare chown 1000:1000 /srv/books` (wanderer ritual).
 - `data/app` is **auto-repaired** at every start by
   `BOOKORBIT_FIX_PERMISSIONS` — no chown ritual needed.
 - `data/postgres` is chef-owned: the postgres image runs as root and
@@ -1224,8 +1226,9 @@ The steps below run in the service checkout — on the server that is the
 
 ```bash
 cd bookorbit
-mkdir -p data/app data/postgres books
-podman unshare chown 1000:1000 books
+mkdir -p data/app data/postgres
+sudo mkdir -p /srv/books && sudo chown chef:chef /srv/books
+podman unshare chown 1000:1000 /srv/books
 ```
 
 3. Provision secrets (Bitwarden unlocked):
@@ -1267,7 +1270,9 @@ curl -kI https://bookorbit.sseifried.link/api/v1/opds # -> 401 + www-authenticat
    account is linked by `preferred_username` (`sseifried`) → one portal
    login end-to-end. Keep the password as break-glass.
 10. Library: create a library pointing at `/books` (picker root is
-    `/books`); the scan finds 0 books (placeholder).
+    `/books`); with the seeded `/srv/books` ("Books volume" below) the
+    scan finds the migrated library (81 books, 2026-12-08); set format
+    priority EPUB > PDF > AZW3 > MOBI.
 11. Deploy with the shared pattern above (unit: `podman-compose@bookorbit`)
     and back up (the DB now holds users + OIDC links):
 
@@ -1328,17 +1333,49 @@ Troubleshooting:
   (cloudflare-access precedent) — verify with BookOrbit's **Preview
   Claims** button before and after.
 
-### Books volume (follow-up)
+### Books volume (implemented 2026-12-08)
 
-`./books` is a **placeholder** on the VM disk — do NOT put the library
-there. The real books volume is a user decision; the plan: NFS export
-mounted on the VM (fstab + `x-systemd.automount`), then swap the
-`./books:/books` volume line in `bookorbit/compose.yaml` to the mount
-point (the Jellyfin CIFS automount is the
-implemented variant). World-readable is enough for scanning (NFS
-`root_squash` → the container uid 1000 reads via `o+r`); uploads/Book Dock
-finalization needs write access — NFS permission work, documented
-follow-up (same as jellyfin).
+The library master is **`/srv/books` on the VM root disk** (ext4) —
+`compose.yaml` binds `/srv/books:/books` rw. Writable libraries MUST be
+local: upstream `docs/STORAGE.md` declares writable network/FUSE mounts
+unsupported (metadata/cover write-back + Book Dock finalize need atomic
+renames + locking). This unlocks uploads, Book Dock auto-file and file
+write-back; the library is NOT read-only-flagged, File updates stay on.
+
+The Storage Share `Sync/Books` folder is a **one-way rclone mirror
+replica** (offsite copy): `bookorbit/sync-books-to-share.sh` +
+`bookorbit-books-sync.{service,timer}` (hourly, `Persistent=true`,
+manual: `systemctl --user start bookorbit-books-sync.service`). The
+`books:` remote comes from `RCLONE_CONFIG_BOOKS_*` in
+`bookorbit/.env.secret` (Bitwarden `nextcloud-books-app-token`, the
+PERSONAL user — the backup DAV user cannot read personal files).
+`books_sync.prom` feeds `BooksSyncStale/Critical` + `BooksSyncFailed`
+(`monitoring/vmalert/rules/books.yml`).
+
+Rules that come with this topology:
+
+- **The Share copy is server-owned.** `rclone sync` is a mirror —
+  server-side deletions propagate (Nextcloud trashbin/versions are the
+  recovery net; retention recorded in operations.md). The PC's Nextcloud
+  client MUST selective-sync-exclude `Sync/Books` (and the retired
+  `Sync/Calibre`) — PC edits would be clobbered by the next push.
+- **Calibre is decommissioned** (user decision 2026-12-08): the
+  historical library was migrated by `bookorbit/tools/restructure-calibre-library.sh`
+  (PC, reads `metadata.db` directly, no Calibre app; dry-run first) into
+  the plain `Author/Title/Title - Author.<ext>` tree; `metadata.db` +
+  `.calnotes` live on in `calibre-archive-<YYYY-MM>.zip` on the Share.
+- **Unverified upstream behavior, probe before relying on it:** what an
+  in-app book delete does to the files on a writable library is not
+  documented upstream (STORAGE.md documents read-only libraries only).
+  Probe once (upload test book → delete → check `/srv/books`, Share,
+  trashbin) and record the result in operations.md.
+- Format priority: 41 of the 81 books carry 2+ formats — set
+  EPUB > PDF > AZW3 > MOBI in the library settings. `.prc`/`.docx`
+  (2 files) are kept in the tree as archive content; BookOrbit does not
+  display them.
+- Not on `/srv/cache` (doctrine: rebuildable caches only — this is
+  master data). Not in the checkout (the old `./books` placeholder is
+  removed).
 
 ### Upgrade procedure
 

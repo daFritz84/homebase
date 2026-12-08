@@ -16,7 +16,11 @@
 # internal network. No host ports — access is via Caddy only.
 # The app entrypoint starts as root (BOOKORBIT_FIX_PERMISSIONS repairs /data ownership;
 # cap CHOWN/SETUID/SETGID) then drops to PUID/PGID 1000 — NO `user:` directive.
-# books/ must be writable by container uid 1000 (podman unshare chown, docs/services.md).
+# /srv/books (the master library, host path — docs/services.md "Books volume")
+# must be writable by container uid 1000 (podman unshare chown). The Storage
+# Share Sync/Books folder is a one-way rclone mirror replica of it
+# (bookorbit-books-sync.timer), NOT a mount — writable libraries must be local
+# (upstream docs/STORAGE.md: network/FUSE mounts unsupported).
 
 services:
   app:
@@ -57,7 +61,7 @@ services:
       BOOKORBIT_FIX_PERMISSIONS: "true"
     volumes:
       - ./data/app:/data
-      - ./books:/books
+      - /srv/books:/books
     networks:
       bookorbit-internal: {}
       caddy-proxy:

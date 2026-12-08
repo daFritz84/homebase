@@ -224,8 +224,9 @@ BookOrbit's `bookorbit/data/postgres/` is the irreplaceable artifact: the
 pgvector DB holds users, libraries, reading progress, highlights and the
 OIDC account links; `data/app/` (covers, Book Dock staging, derived data)
 is partially rebuildable via rescan but included for a complete restore.
-The `books/` library volume is NOT covered (same as
-jellyfin media/). Run from the service checkout on the server:
+The `/srv/books` library is NOT covered (same as
+jellyfin media/) — it has its own offsite replica ("Books library
+sync" below). Run from the service checkout on the server:
 
 ```bash
 cd bookorbit && ./backup-bookorbit-data.sh
@@ -244,6 +245,49 @@ forward-only). Restore: stop the service, `rm -rf data
 the systemd unit (`systemctl --user stop/start podman-compose@bookorbit`),
 so the unit keeps owning the pod and ends `active` after the run — no manual
 re-adopt needed.
+
+### Books library sync
+
+The BookOrbit library master is `/srv/books` on the VM root disk
+(`docs/services.md` "Books volume"); the Storage Share `Sync/Books`
+folder is a **one-way rclone mirror replica** — the offsite copy. The
+Share copy is **server-owned**: the PC's Nextcloud client must
+selective-sync-exclude `Sync/Books` (and the retired `Sync/Calibre`),
+PC edits would be clobbered by the next push.
+
+```bash
+cd ~/src/homebase/bookorbit
+./sync-books-to-share.sh --dry-run          # preview, no metrics written
+systemctl --user start bookorbit-books-sync.service   # manual push
+systemctl --user list-timers bookorbit-books-sync.timer
+rclone check /srv/books books:Sync/Books    # replica verification
+```
+
+- **Share/WAN down:** the push fails, `BooksSyncFailed` fires, the
+  library itself is unaffected (local disk). `Persistent=true` catches
+  up after downtime.
+- **Mirror semantics:** `rclone sync` deletes on the Share what is
+  gone from the server. Recovery = Nextcloud trashbin/versions.
+  **Retention on the Storage Share: [record the probed value at
+  rollout — web UI Settings → trashbin/versions retention; do not
+  assume 30 d].**
+- **Restore the library (VM disk loss):** reseed from the Share —
+  `sudo mkdir -p /srv/books && sudo chown chef:chef /srv/books`,
+  `rclone copy books:Sync/Books /srv/books`,
+  `podman unshare chown 1000:1000 /srv/books`, restart
+  `podman-compose@bookorbit`, rescan in-app.
+- **Token rotation:** create a new app token in the Share web UI
+  (personal user), update the Bitwarden item
+  `nextcloud-books-app-token`, re-run
+  `NEXTCLOUD_HOST=… NEXTCLOUD_BOOKS_USER=… ./provision-bookorbit-secrets.sh`
+  (the sync script reads `.env.secret` per run — no container
+  recreate needed; the app container keeps the stale copy in its env,
+  harmless).
+- **Deletion-behavior probe (record once, unverified upstream):**
+  upload a test book in-app, delete it in-app, then check the file in
+  `/srv/books`, on the Share (after a manual sync) and in the Share
+  trashbin. Result: **[record at rollout — STORAGE.md documents
+  read-only libraries only]**.
 
 ### Grafana data backups
 
