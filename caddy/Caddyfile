@@ -89,7 +89,13 @@ homepage.sseifried.link {
 # access_control rule bypasses its own domain
 authelia.sseifried.link {
 	import tls
-	reverse_proxy authelia:9091
+	# lb_try_*: absorb the boot window (authelia crash-loops ~30s while slapd
+	# bootstraps; every walled app depends on this portal) — Caddy re-dials the
+	# upstream (re-resolving DNS per attempt) instead of answering 502.
+	reverse_proxy authelia:9091 {
+		lb_try_duration 30s
+		lb_try_interval 1s
+	}
 }
 
 # Wanderer (trail database) — native Authelia OIDC client (PocketBase SSO,
@@ -156,7 +162,12 @@ stirling.sseifried.link {
 # allowlist.
 bookorbit.sseifried.link {
 	import tls
-	reverse_proxy bookorbit:3000
+	# lb_try_*: absorb the boot window (app crash-loops ~30s until postgres is
+	# healthy) — see the authelia block.
+	reverse_proxy bookorbit:3000 {
+		lb_try_duration 30s
+		lb_try_interval 1s
+	}
 }
 
 # VictoriaMetrics UI (the GitOps monitoring TSDB) — behind the Authelia wall
@@ -210,7 +221,13 @@ metrics.sseifried.link {
 # LAN/VPN-only exposure (AdGuard split DNS) — never add to the tunnel allowlist.
 grafana.sseifried.link {
 	import tls
-	reverse_proxy grafana:3000
+	# lb_try_*: absorb the boot window (observed 2026-12-08 reboot: grafana
+	# needs ~2min to listen, DNS alias lags the pod start) — see the authelia
+	# block.
+	reverse_proxy grafana:3000 {
+		lb_try_duration 30s
+		lb_try_interval 1s
+	}
 }
 
 # Alertmanager UI — behind the Authelia wall (two_factor for homebase-admins):
@@ -262,7 +279,12 @@ adguard.sseifried.link {
 # (this proxy's XFF carries the client IP, so the domain path is OIDC-only).
 homeassistant.sseifried.link {
 	import tls
-	reverse_proxy host.containers.internal:8123
+	# lb_try_*: absorb the boot window (HA startup takes minutes) — see the
+	# authelia block.
+	reverse_proxy host.containers.internal:8123 {
+		lb_try_duration 30s
+		lb_try_interval 1s
+	}
 }
 
 # Cockpit (host service — host.containers.internal, like AdGuard/HA; Caddy passes
