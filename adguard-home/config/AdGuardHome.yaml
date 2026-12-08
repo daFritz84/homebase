@@ -210,13 +210,17 @@ filtering:
   protection_enabled: true
 clients:
   runtime_sources:
-    whois: true
     arp: true
-    rdns: true
     dhcp: true
     hosts: true
+    rdns: true
+    whois: true
   persistent:
-    - safe_search:
+    - blocked_services:
+        schedule:
+          time_zone: UTC
+        ids: []
+      safe_search:
         enabled: false
         bing: true
         duckduckgo: true
@@ -225,10 +229,6 @@ clients:
         pixabay: true
         yandex: true
         youtube: true
-      blocked_services:
-        schedule:
-          time_zone: UTC
-        ids: []
       name: roborock-vacuum-a51
       ids:
         - 192.168.178.59
@@ -236,15 +236,15 @@ clients:
       tags: []
       upstreams: []
       uid: 01a1fd98-8b70-7e92-a926-5b3e4e6a1847
-      upstreams_cache_size: 0
-      upstreams_cache_enabled: false
-      use_global_settings: false
+      upstreams_cache_size: 0B
       filtering_enabled: false
-      parental_enabled: false
-      safebrowsing_enabled: false
-      use_global_blocked_services: true
       ignore_querylog: false
       ignore_statistics: false
+      parental_enabled: false
+      safebrowsing_enabled: false
+      upstreams_cache_enabled: false
+      use_global_blocked_services: true
+      use_global_settings: false
 log:
   file: ""
   max_age: 3
