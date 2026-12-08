@@ -201,6 +201,7 @@
       "id": 19,
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 34 },
       "datasource": { "type": "prometheus", "uid": "victoriametrics" },
+      "timeFrom": "30d",
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "targets": [ { "refId": "A", "expr": "label_replace(apt_updates_available, \"host\", \"homebase\", \"host\", \"\")", "legendFormat": "{{host}} {{component}}" } ]
     }
