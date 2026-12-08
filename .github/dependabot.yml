@@ -14,6 +14,7 @@ updates:
       - "/bookorbit"
       - "/stirling-pdf"
       - "/music-player"
+      - "/rustdesk"
       - "/monitoring"
     schedule:
       interval: "weekly"

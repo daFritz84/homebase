@@ -23,6 +23,11 @@ systemctl --user status podman-compose@monitoring
 systemctl --user status node-exporter
 systemctl --user status podman-stats-export.timer
 systemctl --user status fritzbox-stats-export.timer
+systemctl --user status truenas-stats-export.timer
+systemctl --user status apt-stats-export.timer
+systemctl --user status backup-all.timer
+systemctl --user status backup-verify.timer
+systemctl --user status prune-orphaned-healthchecks.timer
 systemctl --user status podman-compose@rustdesk
 systemctl --user status podman-compose@homeassistant
 systemctl --user status podman-compose@authelia
