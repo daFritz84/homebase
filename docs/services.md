@@ -1024,8 +1024,12 @@ Non-secret settings live in `compose.yaml` as env (every env key maps to a
 `settings.yml` key): `SYSTEM_ENABLEANALYTICS=false` kills the PostHog/Scarf
 telemetry; `SYSTEM_BACKENDURL`/`SYSTEM_FRONTENDURL` must match the public
 URL. Memory limit **4g** (upstream recommendation): the JVM heap defaults to
-~25% of the limit, and the LibreOffice/OCR subprocesses run **outside** the
-JVM — watch for OOM-kills on large scans and raise the limit if needed.
+~25% of the limit, and the Office-Convert (Stirling Office Convert, replaced
+LibreOffice in 3.5.0) /OCR subprocesses run **outside** the JVM — watch for
+OOM-kills on large scans and raise the limit if needed. 3.5.0 breaking notes
+(upstream release notes): PDF→`.doc` output removed, `.wpd/.wps/.lwp/.abw/.hwp/.xps`
+no longer accepted, `groupsToRemove` entries for the removed tools (LibreOffice,
+Calibre, Weasyprint, OpenCV) are no-ops — none of these apply to our config.
 Free plan: 5 users max, OIDC on every plan.
 
 ### First run
