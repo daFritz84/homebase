@@ -17,7 +17,7 @@ The full setup guide lives in [`docs/`](docs/) — this README is a quick entry 
 | Jellyfin   | `jellyfin/compose.yaml`             | Media server (movies & TV, VAAPI)          |
 | Stirling PDF | `stirling-pdf/compose.yaml`       | PDF editor & processor (merge, OCR, sign, convert) |
 | BookOrbit | `bookorbit/compose.yaml`            | Self-hosted reading space (ebooks, audiobooks, comics, PDFs) |
-| Music Player | `music-player/compose.yaml`       | subsonic-player web client for the Storage Share Music app (album/genre scope) |
+| Music Player | `music-player/compose.yaml`       | subsonic-player web client for the Storage Share Music app (browse/search/playback; no playlists) |
 | Monitoring | `monitoring/compose.yaml` + node_exporter/podman-stats units | GitOps observability: VictoriaMetrics + Grafana + blackbox + Alertmanager (endpoints, host & container metrics) |
 | Home Assistant | `homeassistant/compose.yaml`      | Home automation platform                 |
 | Authelia     | `authelia/compose.yaml`           | SSO: login portal, 2FA, OIDC, forward-auth wall |
