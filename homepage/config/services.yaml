@@ -54,12 +54,14 @@
 
     - Music Player:
         # subsonic-player web client for the Storage Share's Nextcloud Music
-        # app — album/genre browse + playback + favorites only (the Music app's
-        # Subsonic API has no artists/search/playlists, docs/services.md
-        # "Music Player"); the Music web UI stays the full-featured fallback
-        icon: subsonic
+        # app — browse (albums/artists/genres) + search + playback + favorites
+        # (docs/services.md "Music Player"); the Music web UI stays the
+        # full-featured fallback for playlists
+        # no dashboard-icons entry (bare "subsonic" 404s) — custom icon, the
+        # upstream app's own favicon, wanderer/bookorbit pattern
+        icon: /icons/music-player.svg
         href: https://music-player.sseifried.link
-        description: subsonic-player — Music app albums & genres (no artists/search)
+        description: subsonic-player — Music app browse, search & playback
 
     - Home Assistant:
         # dashboard-icons filename is hyphenated; bare "homeassistant" 404s

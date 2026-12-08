@@ -581,7 +581,7 @@ from there if the Music app ever fails (the rollback path).
   Assistant's Teufel/Raumfeld `media_player` integration can push a Subsonic
   `rest/stream` URL for automations.
 - **PC:** the Music app's web UI (browser, full-featured) + the walled
-  subsonic-player web client (album/genre scope — see "Music Player" below).
+  subsonic-player web client (browse/search/playback — see "Music Player" below).
 - **Library management:** file-level = share + PC Nextcloud-sync-client
   replica (the share is primary, the PC replica auto-propagates incl. tag
   fixes; Nextcloud file versions on the share are the safety net — no
@@ -610,20 +610,26 @@ pattern above). Site: `music-player.sseifried.link` behind the Authelia wall
 wall is the gate, the Uptime Kuma/AdGuard pattern); the Subsonic app token
 lives in the browser (localStorage) behind the wall. LAN/VPN-only via AdGuard
 split DNS — never in the tunnel. Stateless: no volumes, no backup
-registration.
+registration. Dashboard icon: the upstream app's own favicon
+(`public/favicon.svg` of VD39/subsonic-player, a GPL-3.0 project) copied to
+`homepage/config/icons/music-player.svg` — dashboard-icons has no `subsonic`
+entry (svg+png 404, probed 2026-12-08), so the card uses the custom-icon
+pattern (wanderer/bookorbit); Homepage serves `/icons/...` from
+`config/icons` and discovers new files only at container start.
 
-**Scope — crippled by the Music app's Subsonic API (3.3.1, probed
-2026-12-07):** works = album browse (`getAlbumList2`/`getAlbum`,
-OpenSubsonic `name`), genres, playback (MP3 + FLAC `stream`), favorites
-(star/unstar round-trip), OpenSubsonic `apiKeyAuthentication`.
-Broken/empty = **artist browse** (`getArtists`/`getIndexes` return 0; the
-Künstler/Ordner pseudo-folders from `getMusicFolders` are not navigable),
-**search** (`search3` empty for known album names, `search2` failed),
-**playlists** (`getPlaylists` empty while the app UI holds the imported
-M3Us). The Phase 4 gate recommended STOP; deployed anyway by user decision
-2026-12-07 as an album/genre player — the Music web UI stays the
-full-featured fallback (artists, search, playlists). Re-evaluate if a Music
-app release ships artist/search/playlist support in its Subsonic API.
+**Scope — the Music app's Subsonic API (3.3.1 raw-API probe 2026-12-07,
+re-verified through the client 2026-12-08):** works = album browse
+(`getAlbumList2`/`getAlbum`, OpenSubsonic `name`), genres, playback (MP3 +
+FLAC `stream`), favorites (star/unstar round-trip), OpenSubsonic
+`apiKeyAuthentication`. **Artist browse and search work** — confirmed in the
+client UI (artist tab + song lookup) by the user 2026-12-08; the 2026-12-07
+raw-API probe that saw `getArtists`/`getIndexes` return 0 and `search3` come
+back empty is superseded. **Playlists** remain broken/empty (`getPlaylists`
+empty while the app UI holds the imported M3Us, probed 2026-12-07, not
+re-verified) — the Music web UI stays the full-featured fallback for
+playlists. The Phase 4 gate recommended STOP on the 2026-12-07 probe;
+deployed anyway by user decision 2026-12-07. Re-probe the raw API (needs the
+Bitwarden `nextcloud-music-subsonic-app` token) if playlist support matters.
 
 **Login:** server URL pre-filled via `NUXT_PUBLIC_SERVER_URL` (the share's
 `/index.php/apps/music/subsonic` base); username `s.seifried`; password =

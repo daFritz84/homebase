@@ -4,12 +4,13 @@
 # Nuxt app; the browser talks to the share directly (CORS verified 2026-12-07:
 # the Music app's /rest/ preflight echoes Access-Control-Allow-Origin).
 # ---
-# KNOWN LIMITATIONS (Music app 3.3.1 Subsonic API, probed 2026-12-07): NO artist
-# browse (getArtists/getIndexes empty), NO search (search3 empty, search2 failed),
-# NO playlists (getPlaylists empty). Album + genre browse, playback (MP3/FLAC),
-# and favorites (star/unstar) work. Deployed as an album/genre player by user
-# decision 2026-12-07 despite the crippled artist/search scope — the Music web
-# UI stays the full-featured fallback.
+# API SCOPE (Music app Subsonic API — raw-API probe 2026-12-07, re-verified
+# through this client 2026-12-08): album + artist + genre browse, search,
+# playback (MP3/FLAC) and favorites (star/unstar) all work. NO playlists
+# (getPlaylists empty, probed 2026-12-07, not re-verified) — the Music web UI
+# is the fallback for playlists. The 2026-12-07 raw-API probe saw
+# getArtists/getIndexes return 0 and search3 come back empty; the client UI
+# (artist tab, song lookup) works, so that record is superseded (2026-12-08).
 # DIGEST PIN: upstream publishes only :latest/:preview on Docker Hub (no semver
 # tags, probed 2026-12-07) — pin the manifest-list digest; dependabot
 # docker-compose bumps it.
