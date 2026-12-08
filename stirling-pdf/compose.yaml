@@ -30,8 +30,8 @@
 # backups + generated keys (irreplaceable — backup-stirling-pdf-data.sh);
 # data/storage holds user-saved files. 4g memory limit (upstream
 # recommendation): the JVM heap defaults to ~25% of the limit, and the
-# LibreOffice/OCR subprocesses run OUTSIDE the JVM — watch for OOM-kills on
-# large scans.
+# Office-Convert (Stirling Office Convert, replaced LibreOffice in 3.5.0) /OCR
+# subprocesses run OUTSIDE the JVM — watch for OOM-kills on large scans.
 
 services:
   stirling-pdf:
