@@ -156,7 +156,7 @@ services:
           memory: 128m
 
   grafana:
-    image: docker.io/grafana/grafana:13.3.1
+    image: docker.io/grafana/grafana:13.3.2
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
