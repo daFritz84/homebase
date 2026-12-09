@@ -108,7 +108,7 @@ for b, t in cur.execute("SELECT book, tag FROM books_tags_link"):
 tables = {r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'")}
 ident_cols = [r[1] for r in cur.execute("PRAGMA table_info(identifiers)")] \
     if "identifiers" in tables else []
-kind_col = "kind" if "kind" in ident_cols else ("scheme" if "scheme" in ident_cols else "NULL")
+kind_col = next((c for c in ("kind", "scheme", "type") if c in ident_cols), "NULL")
 book_ids = {}
 if "identifiers" in tables:
     for b, kind, val in cur.execute(f"SELECT book, {kind_col}, val FROM identifiers"):
@@ -131,7 +131,7 @@ for top in sorted(p for p in SRC.iterdir() if p.is_dir() and not p.name.startswi
         if m:
             dirs_by_id.setdefault(int(m.group(1)), []).append(d)
 
-plan, drops, warns, errors = [], [], [], []
+plan, drops, warns, notes = [], [], [], []
 seen_lower = {}
 stats = {}
 
@@ -145,7 +145,13 @@ for bid in sorted(books):
     rel_dir = Path(author_dir) / sub
     lower = str(rel_dir).lower()
     if lower in seen_lower:
-        errors.append(f"case collision: '{rel_dir}' vs '{seen_lower[lower]}' (book {bid})")
+        # Same author+title (multiple editions): disambiguate, never abort.
+        n = 2
+        while str(f"{rel_dir} ({n})").lower() in seen_lower:
+            n += 1
+        rel_dir = Path(f"{rel_dir} ({n})")
+        lower = str(rel_dir).lower()
+        notes.append(f"collision resolved: book {bid} -> '{rel_dir}'")
     seen_lower[lower] = rel_dir
 
     src_dirs = dirs_by_id.get(bid, [])
@@ -187,7 +193,8 @@ for bid, dlist in dirs_by_id.items():
 print(f"=== {'APPLY' if APPLY else 'DRY-RUN (nothing written)'} ===")
 print(f"source: {SRC}\ndest:   {DST}")
 print(f"\nschema: user_version {user_version}, books columns: {', '.join(book_cols)}")
-print(f"        identifiers column: {kind_col}, tables: {len(tables)}")
+print(f"        identifiers columns: {', '.join(ident_cols) or 'NO TABLE'} "
+      f"(kind column: {kind_col}), tables: {len(tables)}")
 print(f"DB: {len(books)} books, {len(authors)} authors, {len(tags)} tags, "
       f"{sum(1 for b in books.values() if b[2])} books in series")
 print(f"planned: {len(plan)} files, {sum(s for _f, _t, s in plan):,} bytes")
@@ -201,11 +208,10 @@ if warns:
     print(f"\nwarnings ({len(warns)}):")
     for w in warns:
         print(f"  - {w}")
-if errors:
-    print(f"\nCOLLISIONS ({len(errors)}) — fix before --apply:")
-    for e in errors:
-        print(f"  - {e}")
-    sys.exit(1)
+if notes:
+    print(f"\ncollision notes ({len(notes)}):")
+    for n in notes:
+        print(f"  - {n}")
 
 if not APPLY:
     print("\nre-run with --apply to execute")
