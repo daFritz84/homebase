@@ -103,10 +103,18 @@ tags = {r[0]: r[1] for r in cur.execute("SELECT id, name FROM tags")}
 book_tags = {}
 for b, t in cur.execute("SELECT book, tag FROM books_tags_link"):
     book_tags.setdefault(b, []).append(tags.get(t, f"tag-{t}"))
+# Table/column introspection for the rest: this pre-schema-22 DB uses the
+# old identifiers scheme column (renamed to kind in a later migration).
+tables = {r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+ident_cols = [r[1] for r in cur.execute("PRAGMA table_info(identifiers)")] \
+    if "identifiers" in tables else []
+kind_col = "kind" if "kind" in ident_cols else ("scheme" if "scheme" in ident_cols else "NULL")
 book_ids = {}
-for b, kind, val in cur.execute("SELECT book, kind, val FROM identifiers"):
-    book_ids.setdefault(b, []).append(f"{kind}:{val}")
-book_comments = dict(cur.execute("SELECT book, text FROM comments"))
+if "identifiers" in tables:
+    for b, kind, val in cur.execute(f"SELECT book, {kind_col}, val FROM identifiers"):
+        book_ids.setdefault(b, []).append(f"{kind}:{val}")
+book_comments = dict(cur.execute("SELECT book, text FROM comments")) \
+    if "comments" in tables else {}
 book_files = {}
 for b, fmt, name in cur.execute("SELECT book, format, name FROM data"):
     book_files.setdefault(b, []).append((fmt.lower(), name))
@@ -179,6 +187,7 @@ for bid, dlist in dirs_by_id.items():
 print(f"=== {'APPLY' if APPLY else 'DRY-RUN (nothing written)'} ===")
 print(f"source: {SRC}\ndest:   {DST}")
 print(f"\nschema: user_version {user_version}, books columns: {', '.join(book_cols)}")
+print(f"        identifiers column: {kind_col}, tables: {len(tables)}")
 print(f"DB: {len(books)} books, {len(authors)} authors, {len(tags)} tags, "
       f"{sum(1 for b in books.values() if b[2])} books in series")
 print(f"planned: {len(plan)} files, {sum(s for _f, _t, s in plan):,} bytes")
