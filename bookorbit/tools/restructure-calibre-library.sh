@@ -85,8 +85,16 @@ def fmt_index(v) -> str:
 con = sqlite3.connect(f"file:{SRC / 'metadata.db'}?mode=ro&immutable=1", uri=True)
 cur = con.cursor()
 
+# Schema introspection: this library predates modern Calibre (the books
+# table has NO series column — series landed in schema 22, 2011; the
+# probe's raw-byte DDL extraction was unreliable). Select only columns
+# that exist; missing ones come back NULL.
+book_cols = [r[1] for r in cur.execute("PRAGMA table_info(books)")]
+user_version = cur.execute("PRAGMA user_version").fetchone()[0]
+opt = lambda c: c if c in book_cols else "NULL"
 books = {r[0]: r for r in cur.execute(
-    "SELECT id, title, series, series_index, author_sort, pubdate FROM books")}
+    "SELECT id, title, {}, {}, {}, {} FROM books".format(
+        *(opt(c) for c in ("series", "series_index", "author_sort", "pubdate"))))}
 authors = {r[0]: r[1] for r in cur.execute("SELECT id, name FROM authors")}
 book_authors = {}
 for b, a in cur.execute("SELECT book, author FROM books_authors_link ORDER BY id"):
@@ -121,7 +129,7 @@ stats = {}
 
 for bid in sorted(books):
     _id, title, series, sidx, author_sort, pubdate = books[bid]
-    names = book_authors.get(bid) or [clean(author_sort) or "Unknown"]
+    names = book_authors.get(bid) or ([clean(author_sort)] if author_sort else ["Unknown"])
     author_dir = clean(author_sort) if author_sort and author_sort.strip() else names[0]
     title = clean(title)
     authors_str = " & ".join(names)
@@ -170,7 +178,8 @@ for bid, dlist in dirs_by_id.items():
 
 print(f"=== {'APPLY' if APPLY else 'DRY-RUN (nothing written)'} ===")
 print(f"source: {SRC}\ndest:   {DST}")
-print(f"\nDB: {len(books)} books, {len(authors)} authors, {len(tags)} tags, "
+print(f"\nschema: user_version {user_version}, books columns: {', '.join(book_cols)}")
+print(f"DB: {len(books)} books, {len(authors)} authors, {len(tags)} tags, "
       f"{sum(1 for b in books.values() if b[2])} books in series")
 print(f"planned: {len(plan)} files, {sum(s for _f, _t, s in plan):,} bytes")
 for fmt in sorted(stats):
