@@ -93,4 +93,5 @@ else
   echo "[ERR] rclone sync FAILED (token expired? WAN down? quota full? see journalctl --user -u bookorbit-books-sync.service)" >&2
 fi
 rm -f "${stats}"
-exit "${RUN_OK}"
+# RUN_OK=1 (success) -> exit 0; RUN_OK=0 (failure) -> exit 1.
+exit $((1 - RUN_OK))
