@@ -1345,7 +1345,14 @@ write-back; the library is NOT read-only-flagged, File updates stay on.
 The Storage Share `Sync/Books` folder is a **one-way rclone mirror
 replica** (offsite copy): `bookorbit/sync-books-to-share.sh` +
 `bookorbit-books-sync.{service,timer}` (hourly, `Persistent=true`,
-manual: `systemctl --user start bookorbit-books-sync.service`). The
+manual: `systemctl --user start bookorbit-books-sync.service`).
+The mirror is **filtered to book formats** (epub/pdf/mobi/azw3/azw/fb2/
+kepub/cbz/cbr/djvu, case-insensitive): extra files on the Share
+(video courses, zips, magazine archives the user keeps there) are
+invisible to the mirror — never transferred, never deleted. Adding
+books: drop them into Share `Sync/Books` (book formats), then pull
+once: `rclone copy books:Sync/Books /srv/books` with the same filter
+(timer push is server→Share only), then rescan in-app. The
 `books:` remote comes from `RCLONE_CONFIG_BOOKS_*` in
 `bookorbit/.env.secret` (Bitwarden `nextcloud-books-app-token`, the
 PERSONAL user — the backup DAV user cannot read personal files).

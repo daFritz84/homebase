@@ -267,7 +267,14 @@ rclone check /srv/books books:Sync/Books    # replica verification
   library itself is unaffected (local disk). `Persistent=true` catches
   up after downtime.
 - **Mirror semantics:** `rclone sync` deletes on the Share what is
-  gone from the server. Recovery = Nextcloud trashbin/versions.
+  gone from the server — **filtered to book formats** (see
+  docs/services.md), so Share-only extras (videos, zips) are never
+  touched. Recovery = Nextcloud trashbin/versions.
+- **Adding books via the Share:** drop book-format files into
+  `Sync/Books`, pull once with the same filter
+  (`rclone copy books:Sync/Books /srv/books --ignore-case --include
+  "**.{epub,pdf,mobi,azw3,azw,fb2,kepub,cbz,cbr,djvu}"`), rescan
+  in-app. The timer push never pulls Share-side additions.
   **Retention on the Storage Share: [record the probed value at
   rollout — web UI Settings → trashbin/versions retention; do not
   assume 30 d].**
