@@ -45,9 +45,10 @@ stirling-pdf/data/
 
 # BookOrbit runtime data (data/postgres: pgvector DB — users, libraries,
 # progress, highlights, OIDC links; data/app: covers, Book Dock, derived
-# data) — data, not code; covered by backup-bookorbit-data.sh. books/ is
-# NOT ignored: the tracked .gitkeep keeps the bind source present (jellyfin
-# media/ pattern).
+# data) — data, not code; covered by backup-bookorbit-data.sh. The book
+# library is NOT in the checkout: the master lives on the host at
+# /srv/books, mirrored one-way to the Storage Share (docs/services.md
+# "Books volume").
 bookorbit/data/
 
 # Monitoring runtime data (data/victoriametrics: TSDB; data/grafana: sqlite —

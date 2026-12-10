@@ -22,7 +22,9 @@ podman-compose@<project>`**. Runbook: `deploy` skill.
 `wanderer`→`@wanderer` (`wanderer/data/`) ·
 `jellyfin`→`@jellyfin` (`jellyfin/data/`) · `stirling-pdf`→`@stirling-pdf`
 (`stirling-pdf/data/configs/` user DB+keys, `stirling-pdf/data/storage/`) ·
-`bookorbit`→`@bookorbit` (`bookorbit/data/postgres/` pgvector DB, `bookorbit/data/app/`) ·
+`bookorbit`→`@bookorbit` (`bookorbit/data/postgres/` pgvector DB, `bookorbit/data/app/`,
+`/srv/books` library master — one-way rclone mirror to the Share `Sync/Books` via
+`bookorbit-books-sync.timer`, PC client must exclude it) ·
 `music-player`→`@music-player` (stateless web client of the Storage Share Music app) ·
 `homeassistant`→`@homeassistant`
 (`config/.storage/`, `secrets.yaml`) · `authelia`→`@authelia` (LDAP users, sqlite factors,
