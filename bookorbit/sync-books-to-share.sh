@@ -66,10 +66,16 @@ if [ "${DRY_RUN}" = 0 ]; then
   trap write_prom EXIT
 fi
 
-echo "[*] books sync ${SRC} -> ${DST} $(date -Is)${DRY_RUN:+ (dry-run)}"
+# DRY_RUN=0 is a NON-EMPTY string: ${DRY_RUN:+...} would expand on real runs
+# too — build the rclone args as an array, gated on the numeric flag.
+rclone_args=(sync "${SRC}" "${DST}" --transfers 4 --checkers 8
+             --stats-one-line --stats 100000h -P)
+[ "${DRY_RUN}" = 1 ] && rclone_args+=(--dry-run)
+dry_suffix=""
+[ "${DRY_RUN}" = 1 ] && dry_suffix=" (dry-run)"
+echo "[*] books sync ${SRC} -> ${DST} $(date -Is)${dry_suffix}"
 stats="$(mktemp)"
-if rclone sync "${SRC}" "${DST}" --transfers 4 --checkers 8 \
-     --stats-one-line --stats 100000h -P ${DRY_RUN:+--dry-run} 2>&1 | tee "${stats}"; then
+if rclone "${rclone_args[@]}" 2>&1 | tee "${stats}"; then
   RUN_OK=1
   if [ "${DRY_RUN}" = 0 ]; then
     printf '%s\n' "$(date +%s)" > "${STATE_DIR}/books-sync-last-success"
