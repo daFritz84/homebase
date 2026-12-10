@@ -1374,8 +1374,8 @@ Rules that come with this topology:
 - **Unverified upstream behavior, probe before relying on it:** what an
   in-app book delete does to the files on a writable library is not
   documented upstream (STORAGE.md documents read-only libraries only).
-  Probe once (upload test book → delete → check `/srv/books`, Share,
-  trashbin) and record the result in operations.md.
+  Not probed at rollout (user decision 2026-12-10) — verify before
+  relying on file removal.
 - Format priority: 41 of the 81 books carry 2+ formats — set
   EPUB > PDF > AZW3 > MOBI in the library settings. `.prc`/`.docx`
   (2 files) are kept in the tree as archive content; BookOrbit does not

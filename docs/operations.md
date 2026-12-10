@@ -275,9 +275,9 @@ rclone check /srv/books books:Sync/Books    # replica verification
   (`rclone copy books:Sync/Books /srv/books --ignore-case --include
   "**.{epub,pdf,mobi,azw3,azw,fb2,kepub,cbz,cbr,djvu}"`), rescan
   in-app. The timer push never pulls Share-side additions.
-  **Retention on the Storage Share: [record the probed value at
-  rollout — web UI Settings → trashbin/versions retention; do not
-  assume 30 d].**
+  **Retention on the Storage Share: not probed (user skipped at
+  rollout 2026-12-10) — check the web UI settings before relying on
+  trashbin recovery; do not assume 30 d.**
 - **Restore the library (VM disk loss):** reseed from the Share —
   `sudo mkdir -p /srv/books && sudo chown chef:chef /srv/books`,
   `rclone copy books:Sync/Books /srv/books`,
@@ -290,11 +290,11 @@ rclone check /srv/books books:Sync/Books    # replica verification
   (the sync script reads `.env.secret` per run — no container
   recreate needed; the app container keeps the stale copy in its env,
   harmless).
-- **Deletion-behavior probe (record once, unverified upstream):**
-  upload a test book in-app, delete it in-app, then check the file in
-  `/srv/books`, on the Share (after a manual sync) and in the Share
-  trashbin. Result: **[record at rollout — STORAGE.md documents
-  read-only libraries only]**.
+- **Deletion-behavior probe (unverified upstream, not probed — user
+  skipped at rollout 2026-12-10):** upload a test book in-app, delete
+  it in-app, then check the file in `/srv/books`, on the Share (after
+  a manual sync) and in the Share trashbin. STORAGE.md documents
+  read-only libraries only — verify before relying on file removal.
 
 ### Grafana data backups
 
