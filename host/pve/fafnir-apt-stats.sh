@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Force C locale for the WHOLE script. The apt-cache policy parser below
+# matches English keywords ("Candidate:", "Version table"); a non-English host
+# locale translates them and every package block fails to match, freezing the
+# counts at 0 (the VM hit this on de_DE, probed 2026-12-10). fafnir is C/en so
+# it is unaffected today, but keep in sync with monitoring/export-apt-stats.sh.
+export LC_ALL=C
+
 ## fafnir (Proxmox VE hypervisor) apt-stats PUSH exporter — runs as ROOT on
 ## fafnir, installed + timed by host/pve/install-fafnir-os-updates.sh.
 ##

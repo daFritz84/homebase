@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Force C locale for the WHOLE script. The apt-cache policy parser below
+# matches English keywords ("Candidate:", "Version table"); a non-English host
+# locale (this VM is de_DE) translates them ("Installationskandidat:",
+# "Versionstabelle"), every package block fails to match, and the counts
+# silently freeze at 0 (probed 2026-12-10: 15 stable-security samba pkets
+# pending, Grafana + AptSecurityPending showed 0). `apt list` was already
+# guarded inline; `apt-cache policy` was not.
+export LC_ALL=C
+
 ## apt-stats textfile exporter — the Debian OS-update source (pending
 ## security/main counts, reboot-required, cache freshness, new-stable-
 ## available).
