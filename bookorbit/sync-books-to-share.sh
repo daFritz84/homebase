@@ -74,7 +74,7 @@ BOOK_INCLUDE='**.{epub,pdf,mobi,azw3,azw,fb2,kepub,cbz,cbr,djvu}'
 # DRY_RUN=0 is a NON-EMPTY string: ${DRY_RUN:+...} would expand on real runs
 # too — build the rclone args as an array, gated on the numeric flag.
 rclone_args=(sync "${SRC}" "${DST}" --transfers 4 --checkers 8
-             --include-caseless "${BOOK_INCLUDE}"
+             --ignore-case --include "${BOOK_INCLUDE}"
              --stats-one-line --stats 100000h -P)
 [ "${DRY_RUN}" = 1 ] && rclone_args+=(--dry-run)
 dry_suffix=""
