@@ -66,9 +66,15 @@ if [ "${DRY_RUN}" = 0 ]; then
   trap write_prom EXIT
 fi
 
+# Book-format filter: the library IS book formats. Sync/Books on the Share
+# may hold extra files (video courses, zips, magazine archives) — rclone
+# filter rules apply to DELETIONS too, so excluded files are invisible to
+# the mirror: they are never transferred AND never deleted from the Share.
+BOOK_INCLUDE='**.{epub,pdf,mobi,azw3,azw,fb2,kepub,cbz,cbr,djvu}'
 # DRY_RUN=0 is a NON-EMPTY string: ${DRY_RUN:+...} would expand on real runs
 # too — build the rclone args as an array, gated on the numeric flag.
 rclone_args=(sync "${SRC}" "${DST}" --transfers 4 --checkers 8
+             --include-caseless "${BOOK_INCLUDE}"
              --stats-one-line --stats 100000h -P)
 [ "${DRY_RUN}" = 1 ] && rclone_args+=(--dry-run)
 dry_suffix=""
