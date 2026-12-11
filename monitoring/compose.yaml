@@ -103,7 +103,7 @@ services:
           memory: 1024m
 
   vmalert:
-    image: docker.io/victoriametrics/vmalert:v1.157.0
+    image: docker.io/victoriametrics/vmalert:v1.158.0
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
@@ -133,7 +133,7 @@ services:
     # vmalert) so the rule file lives in ./vm (the VM config dir) and the
     # alerting vmalert's rule glob stays alerts-only. No -notifier.url:
     # recording rules emit no alerts.
-    image: docker.io/victoriametrics/vmalert:v1.157.0
+    image: docker.io/victoriametrics/vmalert:v1.158.0
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
