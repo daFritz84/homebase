@@ -67,10 +67,15 @@ if [ "${DRY_RUN}" = 0 ]; then
 fi
 
 # Book-format filter: the library IS book formats. Sync/Books on the Share
-# may hold extra files (video courses, zips, magazine archives) — rclone
+# may hold extra files (video courses, magazine jpg covers, docx) — rclone
 # filter rules apply to DELETIONS too, so excluded files are invisible to
 # the mirror: they are never transferred AND never deleted from the Share.
-BOOK_INCLUDE='**.{epub,pdf,mobi,azw3,azw,fb2,kepub,cbz,cbr,djvu}'
+# `zip` joined the list (2026-12-11 restructure): code/tool supplements are
+# co-located in the book dirs on the server, so they are mirrored too —
+# Share-side zips the server lacks are DELETED by the mirror (intended
+# dedup; Nextcloud trashbin is the net). Video-course zips live in
+# Sync/Courses (outside this tree) and are unaffected.
+BOOK_INCLUDE='**.{epub,pdf,mobi,azw3,azw,fb2,kepub,cbz,cbr,djvu,zip}'
 # DRY_RUN=0 is a NON-EMPTY string: ${DRY_RUN:+...} would expand on real runs
 # too — build the rclone args as an array, gated on the numeric flag.
 rclone_args=(sync "${SRC}" "${DST}" --transfers 4 --checkers 8

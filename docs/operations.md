@@ -266,6 +266,8 @@ cd ~/src/homebase/bookorbit
 systemctl --user start bookorbit-books-sync.service   # manual push
 systemctl --user list-timers bookorbit-books-sync.timer
 rclone check /srv/books books:Sync/Books    # replica verification
+./tools/dedup-restructure-library.sh        # library restructure, dry-run
+./tools/dedup-restructure-library.sh --apply  # stage /srv/books.new + reports
 ```
 
 - **Share/WAN down:** the push fails, `BooksSyncFailed` fires, the
@@ -278,8 +280,18 @@ rclone check /srv/books books:Sync/Books    # replica verification
 - **Adding books via the Share:** drop book-format files into
   `Sync/Books`, pull once with the same filter
   (`rclone copy books:Sync/Books /srv/books --ignore-case --include
-  "**.{epub,pdf,mobi,azw3,azw,fb2,kepub,cbz,cbr,djvu}"`), rescan
+  "**.{epub,pdf,mobi,azw3,azw,fb2,kepub,cbz,cbr,djvu,zip}"`), rescan
   in-app. The timer push never pulls Share-side additions.
+- **Restructure swap (2026-12-11 flow):** after
+  `./tools/dedup-restructure-library.sh --apply` staged `/srv/books.new`
+  and the reports look clean: `mv /srv/books /srv/books.old && mv
+  /srv/books.new /srv/books`, `podman unshare chown 1000:1000
+  /srv/books`, **restart `podman-compose@bookorbit`** (the bind mount
+  pins the old inode — without the restart the app serves the old
+  tree), run the sync, rescan + re-tag in-app from the reports. Keep
+  `/srv/books.old` until the timer + app are clean, then delete.
+  Video courses live in Share `Sync/Courses/` (outside the mirror;
+  exclude it on the PC too). Zips are mirror-visible since then.
   **Retention on the Storage Share: not probed (user skipped at
   rollout 2026-12-10) — check the web UI settings before relying on
   trashbin recovery; do not assume 30 d.**
