@@ -610,6 +610,17 @@ Metrics: `apt_*` series from the VM textfile exporter
 (`host/pve/fafnir-apt-stats.sh`); rules `monitoring/vmalert/rules/updates.yml`;
 panels in the Grafana "OS Updates" row.
 
+> **Locale coupling (2026-12-11):** both exporters parse `apt-cache policy`
+> with English keywords (`Candidate:`, `Version table`) and force
+> `export LC_ALL=C` at the top. `apt-cache policy` is locale-sensitive: on a
+> non-English host (the VM is `de_DE`) it prints `Installationskandidat:` /
+> `Versionstabelle:`, every package block fails to match, and
+> `apt_updates_available` silently freezes at **0** — Grafana and
+> `AptSecurityPending` go blind while updates pile up (observed: 15
+> `stable-security` samba pkts pending, dashboard showed 0). Keep `LC_ALL=C`
+> in BOTH scripts (the keep-in-sync contract); a host locale change is the
+> regression vector. `apt list` is guarded inline for the same reason.
+
 > **Trixie pitfall (2026-12-05):** the drop-in configures origins via
 > `Unattended-Upgrade::Origins-Pattern`, never `Allowed-Origins`.
 > unattended-upgrades 2.12 splits `Allowed-Origins` entries on `:` and fnmatches
