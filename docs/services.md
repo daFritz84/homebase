@@ -1347,9 +1347,12 @@ replica** (offsite copy): `bookorbit/sync-books-to-share.sh` +
 `bookorbit-books-sync.{service,timer}` (hourly, `Persistent=true`,
 manual: `systemctl --user start bookorbit-books-sync.service`).
 The mirror is **filtered to book formats** (epub/pdf/mobi/azw3/azw/fb2/
-kepub/cbz/cbr/djvu, case-insensitive): extra files on the Share
-(video courses, zips, magazine archives the user keeps there) are
-invisible to the mirror — never transferred, never deleted. Adding
+kepub/cbz/cbr/djvu **+ zip** since the 2026-12-11 restructure,
+case-insensitive): extra files on the Share (magazine jpg covers,
+video-course docx, archives the user keeps there) are invisible to the
+mirror — never transferred, never deleted. **Zips ARE mirrored** (the
+code/tool supplements are co-located in the book dirs), so Share-side
+zips the server lacks are deleted by the mirror. Adding
 books: drop them into Share `Sync/Books` (book formats), then pull
 once: `rclone copy books:Sync/Books /srv/books` with the same filter
 (timer push is server→Share only), then rescan in-app. The
@@ -1376,10 +1379,19 @@ Rules that come with this topology:
   documented upstream (STORAGE.md documents read-only libraries only).
   Not probed at rollout (user decision 2026-12-10) — verify before
   relying on file removal.
-- Format priority: 41 of the 81 books carry 2+ formats — set
-  EPUB > PDF > AZW3 > MOBI in the library settings. `.prc`/`.docx`
-  (2 files) are kept in the tree as archive content; BookOrbit does not
-  display them.
+- **Library layout (dedup + restructure, user decisions 2026-12-11,
+  tool `bookorbit/tools/dedup-restructure-library.sh`, dry-run first):**
+  one `Author/Title/Title - Author.<ext>` tree for all books (bundle
+  books get their names from EPUB OPF metadata; undecidable files land
+  in `Unsorted/` for a manual pass — never guessed); magazines under
+  `Magazines/<mag>/<year>/`, comics under `Comics/`; **format policy:
+  EPUB + PDF per book** (best remaining format if a book has neither;
+  `.prc`/`.docx` dropped — BookOrbit cannot display them); zip
+  supplements co-located in the book dir; **bundle membership is a
+  BookOrbit tag, not a folder** (`collection-tags.csv` from the tool);
+  video courses live on the Share in `Sync/Courses/` (outside the
+  mirror, user-owned; the PC client should exclude it too). Set the
+  library format priority EPUB > PDF > AZW3 > MOBI.
 - Not on `/srv/cache` (doctrine: rebuildable caches only — this is
   master data). Not in the checkout (the old `./books` placeholder is
   removed).
