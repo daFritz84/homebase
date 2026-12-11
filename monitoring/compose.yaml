@@ -358,7 +358,7 @@ services:
           memory: 128m
 
   blackbox-exporter:
-    image: docker.io/prom/blackbox-exporter:v0.29.1
+    image: docker.io/prom/blackbox-exporter:v0.30.0
     restart: unless-stopped
     security_opt:
       - no-new-privileges=true
