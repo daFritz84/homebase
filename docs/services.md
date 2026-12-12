@@ -1512,10 +1512,12 @@ the path allowlist itself). **Internet-exposed since
 `^/api/public/.*$` (the anonymous data route) — no Access app on those paths
 (login-free capability URLs by design); a `\.\.` traversal-deny rule goes
 first (no Access ⇒ no cloudflared dot-segment normalization), and every other
-path 404s at the edge. `grafana.sseifried.link` (the admin UI) stays
-**LAN/VPN-only, absent from the tunnel, no public DNS record** — the separate
-hostname keeps the admin origin out of the public blast radius (cookie/origin
-isolation, one-record revocation). Published:
+path 404s at the edge — **except `^/$`**, which reaches Caddy solely to 302
+to the Overview public dashboard (the household entry URL; 302 not 301 —
+recreating an entry mints a new UUID). `grafana.sseifried.link` (the admin
+UI) stays **LAN/VPN-only, absent from the tunnel, no public DNS record** —
+the separate hostname keeps the admin origin out of the public blast radius
+(cookie/origin isolation, one-record revocation). Published:
 **Homebase Overview** (the household entry URL), Homebase
 Network and **Homebase Proxmox** (added 2026-12-04). Each carries a **nav bar**
 (title-less text panel, id 900,
@@ -2922,7 +2924,9 @@ the monitoring section, "Public dashboards"). The admin hostname
 record, and stays LAN/VPN-only** — the separate dash. hostname keeps the
 admin origin out of the public blast radius (cookie/origin isolation; public
 exposure is revoked by deleting one DNS record + the dash. rules). Every
-non-allowlisted path on dash. falls through to the 404 fallback at the edge.
+non-allowlisted path on dash. falls through to the 404 fallback at the edge
+(the sole exception: `^/$` reaches Caddy to 302 to the Overview public
+dashboard — the household entry URL).
 **LAN mirror (required):** AdGuard rewrites `*.sseifried.link` to the LAN IP,
 so LAN traffic reaches Caddy directly and bypasses the tunnel — `dash.` is
 therefore a **separate path-restricted Caddy site** (same three prefixes,

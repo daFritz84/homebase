@@ -54,6 +54,14 @@ ingress:
   - hostname: dash.sseifried.link
     path: '\.\.'
     service: http_status:404
+  # Root -> Caddy 302s to the Overview public dashboard (household entry
+  # URL); the only non-allowlisted path that reaches the origin, and only
+  # to a redirect.
+  - hostname: dash.sseifried.link
+    path: '^/$'
+    service: https://caddy:443
+    originRequest:
+      originServerName: dash.sseifried.link
   - hostname: dash.sseifried.link
     path: '^/public-dashboards/.*$'
     service: https://caddy:443
