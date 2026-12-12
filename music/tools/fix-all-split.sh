@@ -16,7 +16,7 @@ TSV="${1:?usage: fix-all-split.sh <tsv from find-split-compilations.sh>}"
 here="$(cd "$(dirname "$0")" && pwd)"
 ok=0; fail=0; rollback=0
 
-while IFS=$'\t' read -r -u 3 _ share _ _ _ aa; do
+while IFS=$'\t' read -r -u 3 kind share _ _ _ aa; do
   echo "=== $kind $share -> \"$aa\""
   if "$here/fix-album-artist.sh" "$share" "$aa"; then
     # Verify on the share by TAG, not mtime: Nextcloud keeps the original

@@ -12,8 +12,8 @@
 # alias:port (wall-bypassing, the homepage-widget pattern) — NOT the public
 # https:// URL (the Authelia wall returns 302, not 200). Ports verified against
 # caddy/Caddyfile upstreams. Per-app path/status behavior from docs/services.md:
-# Jellyfin `/` is 302->/web/ (probe /web/), AdGuard `/` is 302->/login.html (probe /login.html; /health/status is
-# 401), Stirling `/` is 302->/login (probe
+# Jellyfin `/` is 302->/web/ (probe /web/), AdGuard `/` is 302->/login.html
+# (probe /login.html; /health/status is 401), Stirling `/` is 302->/login (probe
 # /api/v1/info/status), Music Player `/` is 302->/login (the SPA's own login
 # shell; probe /login — busybox wget follows the redirect, blackbox does not),
 # Homepage validates Host (probe /api/healthcheck with the
