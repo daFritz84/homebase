@@ -1504,8 +1504,8 @@ Caddy and Authelia.
 per-dashboard **login-free read-only share links**
 `https://dash.sseifried.link/public-dashboards/<token>`. Anonymous access
 stays **disabled** — the main instance remains Authelia-OIDC-only; the public
-route needs no Caddy/Authelia change (the dash./grafana route has no
-forward_auth wall; both share one Caddy site). **Internet-exposed since
+route needs no Caddy/Authelia auth change (no forward_auth wall — the gate is
+the path allowlist itself). **Internet-exposed since
 2026-12-12 (user decision), on a dedicated hostname:**
 `dash.sseifried.link` is in `cloudflared/config.yml` **path-scoped** to
 `^/public-dashboards/.*$` (viewer pages), `^/public/.*$` (SPA assets) and
@@ -2923,8 +2923,15 @@ record, and stays LAN/VPN-only** — the separate dash. hostname keeps the
 admin origin out of the public blast radius (cookie/origin isolation; public
 exposure is revoked by deleting one DNS record + the dash. rules). Every
 non-allowlisted path on dash. falls through to the 404 fallback at the edge.
-Three gotchas, verified against the cloudflared source (`ingress/ingress.go`
-+ `ingress/rule.go`) — do not "simplify" them:
+**LAN mirror (required):** AdGuard rewrites `*.sseifried.link` to the LAN IP,
+so LAN traffic reaches Caddy directly and bypasses the tunnel — `dash.` is
+therefore a **separate path-restricted Caddy site** (same three prefixes,
+anchored `path_regexp`, everything else 404), so dash. behaves identically on
+the LAN and the internet. Without it, dash. on the LAN served the full admin
+UI (observed 2026-12-12: login page → Authelia → dead-end at grafana.). Keep
+the Caddy site and the tunnel rules in sync. Three gotchas, verified against
+the cloudflared source (`ingress/ingress.go` + `ingress/rule.go`) — do not
+"simplify" them:
 
 - `path` is a **Go regex** (`regexp.Compile`), not a glob — `/foo/*` means
   "zero or more literal slashes", not "any suffix".
