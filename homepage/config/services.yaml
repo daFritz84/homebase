@@ -106,12 +106,14 @@
                     maximumFractionDigits: 1
 
     - Dashboards:
-        # Public read-only Grafana frontend — login-free, LAN/VPN-only (split
-        # DNS). The tokenized public entry URL is the Overview dashboard, whose
-        # nav bar switches between Overview · Network · Proxmox
-        # (docs/services.md "Public dashboards").
+        # Public read-only Grafana frontend — login-free, on the dedicated
+        # public hostname dash.sseifried.link (user decision 2026-12-12; the
+        # admin grafana. hostname stays LAN/VPN-only, split DNS). The tokenized
+        # public entry URL is the Overview dashboard, whose nav bar switches
+        # between Overview · Network · Proxmox (docs/services.md "Public
+        # dashboards").
         icon: grafana
-        href: https://grafana.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40
+        href: https://dash.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40
         description: Read-only dashboards — no login (Overview · Network · Proxmox)
 
 - Network:

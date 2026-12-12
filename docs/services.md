@@ -1490,11 +1490,11 @@ the Bitwarden `grafana-admin-password` (stays in Bitwarden, the env value only
 creates the initial admin); last resort `podman exec monitoring_grafana_1
 grafana cli admin reset-admin-password <new>`. VictoriaMetrics (`metrics.sseifried.link`) and
 Alertmanager (`alerts.sseifried.link`) have **no OIDC** → `forward_auth` wall
-(`two_factor`, `group:homebase-admins`, the AdGuard pattern). `metrics.` and
-`alerts.` are absent from `cloudflared/config.yml` — **never add them**
-(admin-tool doctrine); `grafana.` **is** in the allowlist but **path-scoped to
-the anonymous public-dashboard routes only** (user decision 2026-12-12 — see
-"Public dashboards" below and the [Cloudflare Tunnel](#cloudflare-tunnel-cloudflared)
+(`two_factor`, `group:homebase-admins`, the AdGuard pattern). `metrics.`,
+`grafana.`, `alerts.` are absent from `cloudflared/config.yml` — **never add
+them** (admin-tool doctrine). The anonymous public dashboards get their **own**
+public hostname, `dash.sseifried.link` (user decision 2026-12-12 — see "Public
+dashboards" below and the [Cloudflare Tunnel](#cloudflare-tunnel-cloudflared)
 ingress allowlist doctrine). `status.sseifried.link` (Kuma) is **removed** from
 Caddy and Authelia.
 
@@ -1502,16 +1502,20 @@ Caddy and Authelia.
 `GF_DASHBOARDS_PUBLIC_DASHBOARDS_ENABLED=true` (compose env — env change ⇒
 `podman-compose up -d --force-recreate grafana`, not a unit restart) enables
 per-dashboard **login-free read-only share links**
-`https://grafana.sseifried.link/public-dashboards/<token>`. Anonymous access
+`https://dash.sseifried.link/public-dashboards/<token>`. Anonymous access
 stays **disabled** — the main instance remains Authelia-OIDC-only; the public
-route needs no Caddy/Authelia change (the grafana route has no forward_auth
-wall). **Internet-exposed since 2026-12-12 (user decision):**
-`grafana.sseifried.link` is in `cloudflared/config.yml` **path-scoped** to
+route needs no Caddy/Authelia change (the dash./grafana route has no
+forward_auth wall; both share one Caddy site). **Internet-exposed since
+2026-12-12 (user decision), on a dedicated hostname:**
+`dash.sseifried.link` is in `cloudflared/config.yml` **path-scoped** to
 `^/public-dashboards/.*$` (viewer pages), `^/public/.*$` (SPA assets) and
 `^/api/public/.*$` (the anonymous data route) — no Access app on those paths
 (login-free capability URLs by design); a `\.\.` traversal-deny rule goes
 first (no Access ⇒ no cloudflared dot-segment normalization), and every other
-path 404s at the edge — the admin UI/login/API stay LAN/VPN-only. Published:
+path 404s at the edge. `grafana.sseifried.link` (the admin UI) stays
+**LAN/VPN-only, absent from the tunnel, no public DNS record** — the separate
+hostname keeps the admin origin out of the public blast radius (cookie/origin
+isolation, one-record revocation). Published:
 **Homebase Overview** (the household entry URL), Homebase
 Network and **Homebase Proxmox** (added 2026-12-04). Each carries a **nav bar**
 (title-less text panel, id 900,
@@ -1532,10 +1536,11 @@ enforces `uuid.Parse`-valid tokens — custom slugs were removed from UI and API
 the UI auto-generates, Share → Public dashboard). The three current tokens are
 hardcoded in all three dashboards' nav bars — **capability URLs**: the UUID is
 a bearer credential (anyone holding it reads that dashboard anonymously), and
-since 2026-12-12 they are internet-reachable through the path-scoped tunnel
-rules — keep them unlisted (do not publish); LAN clients still resolve the
-hostname to the LAN IP via AdGuard split DNS (`dig +short
-grafana.sseifried.link @1.1.1.1` → the tunnel CNAME; no longer NXDOMAIN).
+since 2026-12-12 they are internet-reachable on `dash.sseifried.link` — keep
+them unlisted (do not publish). Note: Grafana's own Share dialog generates
+`grafana.` links (`GF_SERVER_ROOT_URL`) — those are **not** public; always use
+the hardcoded `dash.` links. `dig +short dash.sseifried.link @1.1.1.1` → the
+tunnel CNAME; `grafana.` is NXDOMAIN again (its CNAME deleted 2026-12-12).
 **Recreating a public entry mints a new UUID ⇒ update
 the nav links in all three dashboards **and the Homepage Dashboards card href.** In public views the **panels array order is
 row membership**: panels after a `row` panel render inside that row group —
@@ -2859,12 +2864,12 @@ Outbound-only remote access for the **work laptop** without a VPN:
 a locally-managed Cloudflare Tunnel publishes **only**
 `wanderer.sseifried.link`, `authelia.sseifried.link` (the portal is
 required: the wall redirects there and the Access federation login lives
-there) and `grafana.sseifried.link` (**path-scoped to the anonymous
-public-dashboard routes only** — user decision 2026-12-12; no Access app on
-those paths, everything else on the hostname 404s at the edge) to the
-internet. Wanderer + authelia are gated by **Cloudflare Access** with
-**Authelia OIDC federation only** (no email-OTP). Compose file:
-`cloudflared/compose.yaml`.
+there) and `dash.sseifried.link` (**the Grafana public dashboards' dedicated
+hostname, path-scoped to the anonymous public-dashboard routes** — user
+decision 2026-12-12; no Access app on those paths, everything else 404s at
+the edge; `grafana.` itself is NOT in the tunnel) to the internet. Wanderer +
+authelia are gated by **Cloudflare Access** with **Authelia OIDC federation
+only** (no email-OTP). Compose file: `cloudflared/compose.yaml`.
 Unit: `podman-compose@cloudflared` (shared pattern above).
 
 ```
@@ -2896,7 +2901,7 @@ ingress would hit Caddy's `:80` redirect and loop at the edge.
 ### Ingress allowlist doctrine
 
 `cloudflared/config.yml` is the committed, auditable public-exposure
-allowlist: **wanderer + authelia + path-scoped grafana**, fallback
+allowlist: **wanderer + authelia + path-scoped dash**, fallback
 `http_status:404`.
 `cockpit`/`adguard`/`homepage`/`homeassistant`/`jellyfin`/
 `stirling` are deliberately absent — **never add them** (user decision:
@@ -2907,15 +2912,19 @@ a public record for it. Cockpit's exclusion is enforced 4-fold: absent
 from the allowlist, 404 fallback, no public DNS record (NXDOMAIN from the
 internet), TLS-only site + PAM.
 
-**Grafana exception (user decision 2026-12-12):** `grafana.sseifried.link`
-is present but **path-scoped to the anonymous public-dashboard routes
-only** — `^/public-dashboards/.*$` (viewer pages), `^/public/.*$` (SPA
-assets), `^/api/public/.*$` (the anonymous data route); no Cloudflare Access
-app on them (login-free capability URLs by design — see the monitoring
-section, "Public dashboards"). The admin UI/login/API stay LAN/VPN-only:
-every other path falls through to the 404 fallback at the edge. Three
-gotchas, verified against the cloudflared source (`ingress/ingress.go` +
-`ingress/rule.go`) — do not "simplify" them:
+**Grafana public-dashboards exception (user decision 2026-12-12):**
+`dash.sseifried.link` is present but **path-scoped to the anonymous
+public-dashboard routes only** — `^/public-dashboards/.*$` (viewer pages),
+`^/public/.*$` (SPA assets), `^/api/public/.*$` (the anonymous data route);
+no Cloudflare Access app on them (login-free capability URLs by design — see
+the monitoring section, "Public dashboards"). The admin hostname
+`grafana.sseifried.link` is **absent from the allowlist, has no public DNS
+record, and stays LAN/VPN-only** — the separate dash. hostname keeps the
+admin origin out of the public blast radius (cookie/origin isolation; public
+exposure is revoked by deleting one DNS record + the dash. rules). Every
+non-allowlisted path on dash. falls through to the 404 fallback at the edge.
+Three gotchas, verified against the cloudflared source (`ingress/ingress.go`
++ `ingress/rule.go`) — do not "simplify" them:
 
 - `path` is a **Go regex** (`regexp.Compile`), not a glob — `/foo/*` means
   "zero or more literal slashes", not "any suffix".
@@ -2928,11 +2937,12 @@ gotchas, verified against the cloudflared source (`ingress/ingress.go` +
   match the allow regex and hit the origin raw (the rule also catches
   `%2e%2e` — `requestURL.Path` is percent-decoded).
 
-Public DNS: `grafana` CNAMEs to the tunnel alongside wanderer/authelia
-(`cloudflared tunnel route dns homebase grafana.sseifried.link`, added
-2026-12-12 — the only public record for a LAN-tool hostname; LAN clients
-keep using the AdGuard split-DNS LAN IP). Validate any config change with
-`cloudflared tunnel --config cloudflared/config.yml ingress validate`
+Public DNS: `dash` CNAMEs to the tunnel alongside wanderer/authelia
+(`cloudflared tunnel route dns homebase dash.sseifried.link`, added
+2026-12-12); the same day's initial `grafana.` CNAME was **deleted** —
+`grafana.` is NXDOMAIN again (its CNAME removal is a dashboard/API step:
+`cloudflared tunnel route dns` has no delete). Validate any config change
+with `cloudflared tunnel --config cloudflared/config.yml ingress validate`
 (catch-all-last + regex compile; semantic regex errors need the functional
 probes in the monitoring section).
 
@@ -2946,8 +2956,8 @@ cloudflared tunnel login                      # browser → ~/.cloudflared/cert.
 cloudflared tunnel create homebase            # → ~/.cloudflared/<uuid>.json
 cloudflared tunnel route dns homebase wanderer.sseifried.link
 cloudflared tunnel route dns homebase authelia.sseifried.link
-# 2026-12-12 (path-scoped public dashboards):
-cloudflared tunnel route dns homebase grafana.sseifried.link
+# 2026-12-12 (public dashboards; the same-day grafana. CNAME was deleted):
+cloudflared tunnel route dns homebase dash.sseifried.link
 ```
 
 Save `cert.pem` → Bitwarden item `cloudflared-account-cert`, the credentials
