@@ -100,7 +100,11 @@ def pdf_meta(path):
             val = pdf_str(m.group(1), None)
         if val:
             val = val.strip()
-            if 1 < len(val) < 200 and not val.startswith("Microsoft"):
+            junk = {"pdfwriters", "xx", "user", "microsoft", "creator", "author",
+                    "adobe", "unknown", "owner", "administrator", "windows",
+                    "copyright", "layer 1", "cover", "untitled", "page 1"}
+            if 1 < len(val) < 200 and val.lower() not in junk \
+                    and not val.lower().startswith("microsoft"):
                 out[key] = val
     return out or None
 
@@ -152,13 +156,13 @@ for name in sorted(os.listdir(unsorted_dir)):
         rows.append([f"Unsorted/{name}", "Magazines/GameStar/" if "gamestar" in name.lower() else "Magazines/", "magazine filename"])
         continue
     if ext == "zip":
-        slug = name[: -(len(ext) + 1)].lower()
+        slug = re.sub(r"[^a-z0-9]", "", name[: -(len(ext) + 1)].lower())
         hit = None
         for root, _dirs, files in os.walk(src):
             if os.path.relpath(root, src).startswith("Unsorted"):
                 continue
             for f in files:
-                fstem = f.rsplit(".", 1)[0].lower()
+                fstem = re.sub(r"[^a-z0-9]", "", f.rsplit(".", 1)[0].lower())
                 if fstem == slug or fstem.startswith(slug) or slug.startswith(fstem):
                     hit = os.path.relpath(root, src)
                     break
