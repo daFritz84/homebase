@@ -1,0 +1,32 @@
+---
+# vmalert rules — TLS certificate expiry (blackbox_https job in
+# vm/promscrape.yml; probe_ssl_earliest_cert_expiry verified emitted by
+# blackbox-exporter v0.30.0 on 2026-12-12). The wildcard cert renews via
+# DNS-01/Cloudflare from Caddy — an expired CF token fails renewal SILENTLY
+# (sites keep serving the old cert until it lapses); these rules are the
+# tripwire. Thresholds live here only (no mirror file). The warning excludes
+# < 7 d so expiry fires the critical alert alone.
+groups:
+  - name: tls
+    rules:
+      - alert: TLSCertExpiringSoon
+        expr: >-
+          probe_ssl_earliest_cert_expiry - time() < 21*86400
+          and probe_ssl_earliest_cert_expiry - time() >= 7*86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "TLS cert for {{ $labels.instance }} expires in < 21 d"
+          description: "Check Caddy DNS-01 renewal (Cloudflare token valid?
+            journalctl -u podman-compose@caddy)"
+      - alert: TLSCertExpired
+        expr: >-
+          probe_ssl_earliest_cert_expiry - time() < 7*86400
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "TLS cert for {{ $labels.instance }} expires in < 7 d"
+          description: "Renewal is broken — fix Caddy DNS-01 (Cloudflare
+            token) before the cert lapses"

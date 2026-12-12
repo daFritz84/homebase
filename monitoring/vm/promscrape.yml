@@ -125,6 +125,30 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox:9115
 
+  # TLS surface + certificate expiry (vmalert/rules/tls.yml). Probes the
+  # PUBLIC domains from the server — it resolves *.sseifried.link to itself
+  # (split DNS, verified 2026-12-12), so this exercises Caddy's real TLS
+  # path. Statuses include app-level redirects (homepage answers 307,
+  # verified) — the http_2xx_302 module accepts them; the signal is
+  # probe_success + probe_ssl_earliest_cert_expiry (blackbox v0.30.0 emits
+  # it, verified 2026-12-12). Probe failures also feed EndpointDown.
+  - job_name: blackbox_https
+    metrics_path: /probe
+    params:
+      module: [http_2xx_302]
+    static_configs:
+      - targets:
+          - https://authelia.sseifried.link/
+          - https://wanderer.sseifried.link/
+          - https://homepage.sseifried.link/
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
   # Non-HTTP / host-published liveness — TCP connect. RustDesk hbbs/hbbr
   # (published 0.0.0.0 by podman; reach host.containers.internal — MUST be
   # probed, the Kuma note shows :22 is NOT reachable this way), Caddy's pinned

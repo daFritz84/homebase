@@ -24,3 +24,13 @@ modules:
   tcp_connect:
     prober: tcp
     timeout: 5s
+  # TLS-surface probes (vm/promscrape.yml blackbox_https): accept app-level
+  # redirects (homepage answers 307, verified 2026-12-12) — the signal is
+  # probe_success + probe_ssl_earliest_cert_expiry, not a specific status.
+  http_2xx_302:
+    prober: http
+    timeout: 10s
+    http:
+      valid_status_codes: [200, 302, 307]
+      follow_redirects: false
+      preferred_ip_protocol: ip4
