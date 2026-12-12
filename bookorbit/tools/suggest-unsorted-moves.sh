@@ -172,7 +172,8 @@ for name in sorted(os.listdir(unsorted_dir)):
         meta = epub_meta(path)
         basis = "EPUB OPF"
     elif ext == "pdf":
-        meta = pdf_meta(path)
+        pm = pdf_meta(path)
+        meta = (pm.get("Title"), pm.get("Author")) if pm else None
         basis = "PDF /Info"
     if not meta:
         title, author, basis = fname_meta(name, ext)
