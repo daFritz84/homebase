@@ -208,6 +208,7 @@ print("\nfull CSV: /tmp/unsorted-mapping.csv — review before applying")
 APPLY = sys.argv[2] == "1"
 if APPLY:
     import shutil
+    import subprocess
     moved, skipped = 0, []
     for cur, sug, basis in rows:
         if "-> new dir" not in basis and "magazine" not in basis:
@@ -220,8 +221,17 @@ if APPLY:
         if os.path.exists(dst):
             skipped.append(cur)
             continue
-        os.makedirs(dst_dir, exist_ok=True)
-        shutil.move(os.path.join(src, cur), dst)
+        try:
+            os.makedirs(dst_dir, exist_ok=True)
+            shutil.move(os.path.join(src, cur), dst)
+        except PermissionError:
+            # /srv/books is owned by the container uid (100999): do the move
+            # through the app container, which mounts it rw as root.
+            rel_cur, rel_dst = cur, sug.rstrip("/") + "/" + name
+            subprocess.run(["podman", "exec", "bookorbit_app_1", "mkdir", "-p",
+                            "/books" + os.path.dirname("/" + rel_dst)], check=True)
+            subprocess.run(["podman", "exec", "bookorbit_app_1", "mv",
+                            "/books/" + rel_cur, "/books/" + rel_dst], check=True)
         moved += 1
         print(f"[+] {cur} -> {sug}/")
     print(f"\napplied: {moved} moved, {len(skipped)} skipped (collision)")
