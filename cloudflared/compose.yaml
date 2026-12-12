@@ -1,9 +1,13 @@
 # cloudflared — locally-managed Cloudflare Tunnel (https://developers.cloudflare.com/cloudflare-one/)
 # ---
 # Publishes ONLY the hostnames listed in config.yml (the committed, auditable
-# ingress allowlist) to the internet, gated by Cloudflare Access with Authelia
-# OIDC federation. cockpit/adguard/homepage/homeassistant are DELIBERATELY
-# ABSENT from that allowlist — never add them (admin tools stay LAN/VPN-only).
+# ingress allowlist) to the internet: wanderer + authelia are gated by
+# Cloudflare Access with Authelia OIDC federation; grafana.sseifried.link is
+# path-scoped to the anonymous public-dashboard routes only (user decision
+# 2026-12-12 — deliberately no Access app on those paths; everything else on
+# the hostname 404s at the edge). cockpit/adguard/homepage/homeassistant are
+# DELIBERATELY ABSENT from that allowlist — never add them (admin tools stay
+# LAN/VPN-only).
 # Secrets: credentials.json (tunnel credentials JSON, Bitwarden item
 # cloudflared-tunnel-credentials, provisioned by
 # provision-cloudflared-secrets.sh) is bind-mounted read-only — no env_file,

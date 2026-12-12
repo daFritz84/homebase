@@ -7,6 +7,13 @@
 # the internet), and Cockpit is TLS-only + PAM. See docs/services.md,
 # "Cloudflare Tunnel (cloudflared)".
 #
+# EXCEPTION — grafana.sseifried.link (user decision 2026-12-12): path-scoped
+# to the anonymous public-dashboard routes ONLY, no Access app (login-free
+# capability URLs by design); every other path on the hostname 404s at the
+# edge via the fallback below, so the admin UI/login/API stay LAN/VPN-only.
+# `path` is a Go REGEX matched UNANCHORED — keep the ^...$ anchors and the
+# \.\. traversal-deny rule (see the rules below).
+#
 # Origin: https://caddy:443 with a per-host originServerName (Full-strict):
 # cloudflared verifies Caddy's cert against the PUBLIC hostname — the LE
 # wildcard cert (sseifried.link + *.sseifried.link) is publicly valid, so no
@@ -28,4 +35,35 @@ ingress:
     service: https://caddy:443
     originRequest:
       originServerName: authelia.sseifried.link
+  # grafana public dashboards — path-scoped allowlist (user decision
+  # 2026-12-12): ONLY the anonymous public-dashboard routes pass; the admin
+  # UI/login/API 404 at the edge. GOTCHAS (verified against cloudflared
+  # source, ingress/ingress.go + ingress/rule.go): `path` is a Go REGEX
+  # compiled with regexp.Compile and matched UNANCHORED (MatchString) —
+  # keep the ^...$ anchors, an unanchored pattern lets any path CONTAINING
+  # the substring through (e.g. /api/dashboards/public-dashboards/x). No
+  # Access rules here => cloudflared does NOT normalize dot segments
+  # (canonicalPathForMatching only runs when a rule requires Access —
+  # VULN-141859), so the \.\. deny rule goes FIRST: a raw
+  # /public-dashboards/../api/health (curl --path-as-is) would otherwise
+  # match the allow regex and hit the origin. requestURL.Path is
+  # percent-decoded, so the deny rule also catches %2e%2e.
+  - hostname: grafana.sseifried.link
+    path: '\.\.'
+    service: http_status:404
+  - hostname: grafana.sseifried.link
+    path: '^/public-dashboards/.*$'
+    service: https://caddy:443
+    originRequest:
+      originServerName: grafana.sseifried.link
+  - hostname: grafana.sseifried.link
+    path: '^/public/.*$'
+    service: https://caddy:443
+    originRequest:
+      originServerName: grafana.sseifried.link
+  - hostname: grafana.sseifried.link
+    path: '^/api/public/.*$'
+    service: https://caddy:443
+    originRequest:
+      originServerName: grafana.sseifried.link
   - service: http_status:404
