@@ -1687,6 +1687,22 @@ monitoring_victoriametrics_1` after a promscrape edit — no auto timer, verifie
 `vmalert-recording`, which auto-reloads its rule file; blackbox/alertmanager
 watch their config files).
 
+### TLS certificate expiry probes
+
+The wildcard cert (`sseifried.link` + `*.sseifried.link`) renews via DNS-01 /
+Cloudflare from Caddy — an expired CF token fails renewal **silently** (sites
+keep serving the old cert until it lapses). The `blackbox_https` scrape job
+(`vm/promscrape.yml`) probes the public domains from the server (it resolves
+`*.sseifried.link` to itself — split DNS, verified 2026-12-12) through the
+`http_2xx_302` module (`blackbox/blackbox.yml`; accepts app-level redirects —
+homepage answers 307, verified 2026-12-12), and `vmalert/rules/tls.yml`
+alerts on `probe_ssl_earliest_cert_expiry` < 21 d (warning) / < 7 d
+(critical). Probe failures also feed `EndpointDown`. Verified against
+blackbox-exporter v0.30.0 on the server 2026-12-12. Deploy after editing:
+`podman kill -s HUP monitoring_victoriametrics_1` (promscrape) +
+`podman kill -s HUP monitoring_vmalert_1` (rules) — see "Upgrade procedure"
+above; blackbox watches its config file.
+
 ### Network devices (Fritzbox, TrueNAS, BMC)
 
 LAN devices discovered by the 2026-11-15 sweep (ping + `ip neigh` + Fritzbox
