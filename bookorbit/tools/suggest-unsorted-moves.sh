@@ -5,9 +5,12 @@ set -euo pipefail
 ## library master's Unsorted/ bucket (the manual-pass list left by
 ## dedup-restructure-library.sh).
 ##
-##   ./suggest-unsorted-moves.sh [SRC_DIR]
+##   ./suggest-unsorted-moves.sh [--apply] [SRC_DIR]
 ##
 ##   SRC_DIR  default: /srv/books
+##   --apply  move the confident rows (suggested "new dir" + magazine
+##            routing) into place; title-only/undecidable/zip rows are
+##            NEVER auto-moved. Collisions are skipped, not overwritten.
 ##
 ## Basis per file: EPUB OPF metadata; PDF /Info Title+Author (stdlib regex
 ## over head/tail); filename heuristics (BookZZ [Last_First]_Title,
@@ -17,10 +20,12 @@ set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"
 
+APPLY=0
+if [ "${1:-}" = "--apply" ]; then APPLY=1; shift; fi
 SRC="${1:-/srv/books}"
 [ -d "${SRC}/Unsorted" ] || { echo "[ERR] no Unsorted/ under ${SRC}" >&2; exit 1; }
 
-python3 - "${SRC}" <<'PY'
+python3 - "${SRC}" "${APPLY}" <<'PY'
 import csv
 import os
 import re
@@ -197,4 +202,27 @@ print(f"Unsorted files: {len(rows)}")
 for cur, sug, basis in rows:
     print(f"  {cur}\n    -> {sug}   [{basis}]")
 print("\nfull CSV: /tmp/unsorted-mapping.csv — review before applying")
+
+APPLY = sys.argv[2] == "1"
+if APPLY:
+    import shutil
+    moved, skipped = 0, []
+    for cur, sug, basis in rows:
+        if not sug.endswith("dir") and "magazine" not in basis:
+            continue
+        if sug.startswith("Unsorted/") or sug.endswith("(no slug match)") or "undecidable" in sug:
+            continue
+        name = cur.split("/", 1)[1]
+        dst_dir = os.path.join(src, sug.rstrip("/"))
+        dst = os.path.join(dst_dir, name)
+        if os.path.exists(dst):
+            skipped.append(cur)
+            continue
+        os.makedirs(dst_dir, exist_ok=True)
+        shutil.move(os.path.join(src, cur), dst)
+        moved += 1
+        print(f"[+] {cur} -> {sug}/")
+    print(f"\napplied: {moved} moved, {len(skipped)} skipped (collision)")
+    for s in skipped:
+        print(f"[=] {s}")
 PY
