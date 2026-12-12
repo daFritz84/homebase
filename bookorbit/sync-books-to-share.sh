@@ -44,6 +44,10 @@ mkdir -p "${TEXTFILE_DIR}" "${STATE_DIR}"
 DRY_RUN=0
 [ "${1:-}" = "--dry-run" ] && DRY_RUN=1
 
+# Invoked via the EXIT trap below (shellcheck SC2329 "never invoked" is a
+# false positive — the disable must sit at the DEFINITION, where the report
+# lands, not at the trap line).
+# shellcheck disable=SC2329
 write_prom() {
   local ts files bytes out
   ts="$(cat "${STATE_DIR}/books-sync-last-success" 2>/dev/null || echo 0)"
@@ -62,7 +66,6 @@ write_prom() {
 RUN_OK=0
 # Dry runs must not pollute the alerting metrics.
 if [ "${DRY_RUN}" = 0 ]; then
-  # shellcheck disable=SC2329  # invoked via the EXIT trap
   trap write_prom EXIT
 fi
 
