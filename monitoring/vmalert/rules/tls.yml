@@ -6,6 +6,13 @@
 # (sites keep serving the old cert until it lapses); these rules are the
 # tripwire. Thresholds live here only (no mirror file). The warning excludes
 # < 7 d so expiry fires the critical alert alone.
+#
+# Caveat: probe_ssl_earliest_cert_expiry is the EARLIEST expiry across the
+# served chain (leaf + intermediates), not the leaf alone — the three probe
+# targets reported different dates on 2026-12-12 (2027-01-22/23/31) while
+# sharing the wildcard leaf. A firing alert may be an intermediate rotation;
+# check the leaf first (openssl s_client -connect ... | openssl x509
+# -noout -enddate) before chasing a renewal bug.
 groups:
   - name: tls
     rules:

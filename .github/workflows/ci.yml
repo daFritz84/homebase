@@ -110,13 +110,13 @@ jobs:
       - name: Validate blackbox config
         run: |
           docker run --rm -v "$PWD/monitoring/blackbox:/c:ro" \
-            docker.io/prom/blackbox-exporter:v0.25.0 \
+            docker.io/prom/blackbox-exporter:v0.30.0 \
             --config.file=/c/blackbox.yml --config.check
       - name: Validate alertmanager config
         run: |
           docker run --rm -v "$PWD/monitoring/alertmanager:/c:ro" \
             -e TELEGRAM_BOT_TOKEN=ci-dummy \
-            --entrypoint amtool docker.io/prom/alertmanager:v0.28.1 \
+            --entrypoint amtool docker.io/prom/alertmanager:v0.35.1 \
             check-config /c/alertmanager.yml
       - name: Validate vmalert rules (promtool, Prometheus-compatible)
         run: |
