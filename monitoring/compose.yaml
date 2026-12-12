@@ -64,10 +64,11 @@
 # victoriametrics/vmalert/blackbox/grafana/alertmanager all join caddy-proxy;
 # the UIs are proxied by Caddy (metrics.->victoriametrics wall, grafana. OIDC,
 # alerts.->alertmanager wall); the scrapers (blackbox) are internal-only.
-# NEVER add metrics./alerts. to cloudflared/config.yml (admin-tool
-# doctrine — LAN/VPN-only via AdGuard split DNS). grafana. IS in the tunnel —
-# path-scoped to the anonymous public-dashboard routes only (user decision
-# 2026-12-12, see cloudflared/config.yml); never add unscoped grafana rules.
+# NEVER add metrics./grafana./alerts. to cloudflared/config.yml (admin-tool
+# doctrine — LAN/VPN-only via AdGuard split DNS). The anonymous public
+# dashboards get their OWN public hostname, dash.sseifried.link, path-scoped
+# in the tunnel to those routes (user decision 2026-12-12, see
+# cloudflared/config.yml).
 
 services:
   victoriametrics:

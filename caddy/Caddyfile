@@ -218,11 +218,11 @@ metrics.sseifried.link {
 # Grafana (dashboards) — NO forward_auth wall, on purpose: Grafana is a native
 # Authelia OIDC client (generic_oauth, the beszel/jellyfin/stirling pattern):
 # login redirects to Authelia (SSO), the admin password stays break-glass.
-# LAN/VPN-only exposure (AdGuard split DNS) — the tunnel allowlist carries
-# grafana. ONLY path-scoped to the anonymous public-dashboard routes (user
-# decision 2026-12-12, cloudflared/config.yml); never add unscoped grafana
-# rules.
-grafana.sseifried.link {
+# grafana.sseifried.link: LAN/VPN-only (AdGuard split DNS) — NEVER add to the
+# tunnel allowlist. dash.sseifried.link: the PUBLIC hostname for the anonymous
+# public dashboards (user decision 2026-12-12) — same backend, the tunnel
+# allowlist path-scopes it to the public-dashboard routes (cloudflared/config.yml).
+grafana.sseifried.link, dash.sseifried.link {
 	import tls
 	# lb_try_*: absorb the boot window (observed 2026-12-08 reboot: grafana
 	# needs ~2min to listen, DNS alias lags the pod start) — see the authelia
