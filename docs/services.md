@@ -1684,8 +1684,10 @@ monitoring_victoriametrics_1` after a promscrape edit — no auto timer, verifie
 2026-11-15; vmalert needs `podman kill -s HUP monitoring_vmalert_1` after a
 `vmalert/rules/*.yml` edit — it did NOT auto-reload after a `git pull` for
 ~8min, verified 2026-11-18; the recording rule `vm/rules.yaml` is evaluated by
-`vmalert-recording`, which auto-reloads its rule file; blackbox/alertmanager
-watch their config files).
+`vmalert-recording`, which auto-reloads its rule file; alertmanager watches
+its config file, but blackbox-exporter does NOT reload — a new/changed probe
+module needs `systemctl --user restart podman-compose@monitoring` (verified
+2026-12-12: a new module answered "Unknown module" until the unit restart).
 
 ### TLS certificate expiry probes
 
@@ -1701,7 +1703,8 @@ alerts on `probe_ssl_earliest_cert_expiry` < 21 d (warning) / < 7 d
 blackbox-exporter v0.30.0 on the server 2026-12-12. Deploy after editing:
 `podman kill -s HUP monitoring_victoriametrics_1` (promscrape) +
 `podman kill -s HUP monitoring_vmalert_1` (rules) — see "Upgrade procedure"
-above; blackbox watches its config file.
+above; a new/changed blackbox module needs a `podman-compose@monitoring`
+unit restart — blackbox does NOT reload, verified 2026-12-12.
 
 ### Network devices (Fritzbox, TrueNAS, BMC)
 
