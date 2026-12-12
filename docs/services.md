@@ -1544,7 +1544,9 @@ them unlisted (do not publish). Note: Grafana's own Share dialog generates
 the hardcoded `dash.` links. `dig +short dash.sseifried.link @1.1.1.1` → the
 tunnel CNAME; `grafana.` is NXDOMAIN again (its CNAME deleted 2026-12-12).
 **Recreating a public entry mints a new UUID ⇒ update
-the nav links in all three dashboards **and the Homepage Dashboards card href.** In public views the **panels array order is
+the nav links in all three dashboards, the Homepage Dashboards card href,
+**and — for Overview only — the `dash./` root redirect in
+`caddy/Caddyfile`** (the 302 target hardcodes the Overview token).** In public views the **panels array order is
 row membership**: panels after a `row` panel render inside that row group —
 which is why the nav (array-last, required for the query pipeline) landed
 inside the Backups row. The Backups row is therefore a **text header** (id
