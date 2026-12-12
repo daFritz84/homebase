@@ -75,6 +75,8 @@ def pdf_str(raw, hexs):
             return None
         if data.startswith(b"\xfe\xff"):
             return data[2:].decode("utf-16-be", "replace")
+        if data.startswith(b"\xff\xfe"):
+            return data[2:].decode("utf-16-le", "replace")
         return data.decode("latin-1", "replace")
     txt = raw.decode("latin-1", "replace")
     txt = txt.replace("\\(", "(").replace("\\)", ")")
