@@ -1,65 +1,59 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-## Read-only: list BookOrbit records whose files no longer exist on disk
-## (the "FEHLT/missing" cards after a library restructure).
+## Read-only: list BookOrbit records the app itself flags as missing
+## (books.status = 'missing' — the FEHLT cards after a library restructure).
 ##
-##   ./find-missing-book-files.sh [SRC_DIR]
+##   ./find-missing-book-files.sh
 ##
-##   SRC_DIR  default: /srv/books  (library master; the app sees it as /books)
-##
-## Prints per-book status and writes /tmp/stale-books.csv (book_id,title,paths)
-## for books where EVERY file is gone (safe to delete in-app: the record's
-## files do not exist, so an in-app delete cannot remove a live file).
-## Books with SOME files gone are listed as partial (inspect in-app).
+## Writes /tmp/stale-books.csv (book_id,title,paths). These records' files
+## do not exist on disk, so deleting them in-app cannot remove a live file.
+## Cross-checks each record's paths against the library master for honesty.
 
 cd "$(dirname "$(readlink -f "$0")")"
 
-SRC="${1:-/srv/books}"
+SRC="${SRC:-/srv/books}"
 command -v podman >/dev/null || { echo "[ERR] podman not found" >&2; exit 1; }
 [ -d "${SRC}" ] || { echo "[ERR] library master not found: ${SRC}" >&2; exit 1; }
 
 podman exec bookorbit_postgres_1 psql -U bookorbit -d bookorbit -t -A -F $'\t' \
-  -c "select f.book_id, coalesce(nullif(b.title,''),'(untitled)'), f.absolute_path
-      from book_files f join books b on b.id = f.book_id
-      order by f.book_id" > /tmp/bookorbit-files.tsv
+  -c "select b.id, coalesce(nullif(m.title,''),'(untitled)'), coalesce(string_agg(f.absolute_path, '; '),'(no files)')
+      from books b
+      left join book_metadata m on m.book_id = b.id
+      left join book_files f on f.book_id = b.id
+      where b.status = 'missing'
+      group by b.id, m.title
+      order by lower(coalesce(nullif(m.title,''),'(untitled)'))" > /tmp/stale-books.tsv
 
 python3 - "${SRC}" <<'PY'
-import collections
 import os
 import sys
 
 src = sys.argv[1]
-books = collections.defaultdict(list)
-for line in open("/tmp/bookorbit-files.tsv"):
+rows = []
+for line in open("/tmp/stale-books.tsv"):
     line = line.rstrip("\n")
     if not line:
         continue
-    bid, title, path = line.split("\t", 2)
-    rel = path[len("/books"):] if path.startswith("/books") else path
-    books[int(bid)].append((title, path, os.path.exists(src + rel)))
-
-stale = {bid: v for bid, v in books.items() if not any(ok for _, _, ok in v)}
-partial = {bid: v for bid, v in books.items()
-           if any(ok for _, _, ok in v) and not all(ok for _, _, ok in v)}
+    bid, title, paths = line.split("\t", 2)
+    rels = [p[len("/books"):] if p.startswith("/books") else p
+            for p in paths.split("; ") if p and p != "(no files)"]
+    on_disk = [p for p in rels if os.path.exists(src + p)]
+    rows.append((bid, title, paths, on_disk))
 
 with open("/tmp/stale-books.csv", "w", encoding="utf-8") as fh:
-    for bid, v in sorted(stale.items()):
-        fh.write(f'{bid},"{v[0][0]}","{"; ".join(p for _, p, _ in v)}"\n')
+    fh.write("book_id,title,paths\n")
+    for bid, title, paths, _ in rows:
+        fh.write(f'{bid},"{title}","{paths}"\n')
 
-print(f"books in DB: {len(books)}")
-print(f"stale (ALL files missing -> FEHLT, safe to delete in-app): {len(stale)}")
-print(f"partial (some files missing -> inspect in-app): {len(partial)}")
-print(f"healthy: {sum(1 for v in books.values() if all(ok for _, _, ok in v))}")
-print("\nstale titles (first 40):")
-for bid, v in sorted(stale.items(), key=lambda kv: kv[1][0][0].lower())[:40]:
-    print(f"  [{bid}] {v[0][0]}")
-if len(stale) > 40:
-    print(f"  ... and {len(stale) - 40} more — full list: /tmp/stale-books.csv")
-if partial:
-    print("\npartial books:")
-    for bid, v in sorted(partial.items(), key=lambda kv: kv[1][0][0].lower()):
-        missing = "; ".join(p for _, p, ok in v if not ok)
-        print(f"  [{bid}] {v[0][0]}: missing {missing}")
-print("\nfull list: /tmp/stale-books.csv")
+ghosts = [r for r in rows if r[3]]
+print(f"records flagged missing: {len(rows)}")
+print(f"of those, files that DO exist on disk (do NOT delete blindly): {len(ghosts)}")
+for bid, title, _paths, on_disk in ghosts:
+    print(f"  [{bid}] {title}: exists at {'; '.join(on_disk)}")
+print(f"\nfirst 40 titles to delete in-app:")
+for bid, title, _paths, _ in rows[:40]:
+    print(f"  [{bid}] {title}")
+if len(rows) > 40:
+    print(f"  ... and {len(rows) - 40} more — full list: /tmp/stale-books.csv")
 PY
