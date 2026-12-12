@@ -1,0 +1,789 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Ο λογαριασμός έχει ήδη διαμορφωθεί",
+      "cannot_connect": "Δεν είναι δυνατή η σύνδεση με το Daikin API.",
+      "invalid_auth": "Το Daikin API απέρριψε το token ελέγχου ταυτότητας.",
+      "invalid_token": "Μη έγκυρο ή ληγμένο token· παρακαλώ επαναδιαμορφώστε την ενσωμάτωση.",
+      "missing_configuration": "Το στοιχείο δεν έχει ρυθμιστεί. Παρακαλούμε ακολουθήστε την τεκμηρίωση.",
+      "rate_limited": "Το Daikin API έχει προσωρινά περιορισμό κλήσεων. Δοκιμάστε ξανά αργότερα.",
+      "wrong_account": "Βεβαιωθείτε ότι επαναδιαμορφώνετε τον ίδιο λογαριασμό."
+    },
+    "create_entry": {
+      "default": "Επιτυχής έλεγχος ταυτότητας"
+    },
+    "step": {
+      "oauth_discovery": {
+        "description": "Το Home Assistant εντόπισε μια συσκευή Daikin στο δίκτυό σας. Πατήστε **Υποβολή** για να συνεχίσετε τη ρύθμιση του Daikin Onecta."
+      },
+      "pick_implementation": {
+        "data": {
+          "implementation": "Διαπιστευτήρια εφαρμογής"
+        },
+        "data_description": {
+          "implementation": "Τα διαπιστευτήρια που θέλετε να χρησιμοποιήσετε για τον έλεγχο ταυτότητας."
+        },
+        "title": "Επιλογή μεθόδου ελέγχου ταυτότητας"
+      },
+      "reauth_confirm": {
+        "description": "Η ενσωμάτωση Daikin Onecta πρέπει να επαναπιστοποιήσει τον λογαριασμό σας",
+        "title": "Ο έλεγχος ταυτότητας για το {name} έληξε"
+      }
+    }
+  },
+  "device": {
+    "account": {
+      "name": "Λογαριασμός Daikin Onecta"
+    },
+    "climate_zone": {
+      "name": "{gateway}: Ζώνη κλιματισμού"
+    },
+    "domestic_hot_water_flow_through": {
+      "name": "{gateway}: Μονάδα ζεστού νερού χρήσης στιγμιαίας ροής"
+    },
+    "domestic_hot_water_tank": {
+      "name": "{gateway}: Δοχείο ζεστού νερού χρήσης"
+    },
+    "indoor_hydro_unit": {
+      "name": "{gateway}: Εσωτερική υδραυλική μονάδα"
+    },
+    "indoor_unit": {
+      "name": "{gateway}: Εσωτερική μονάδα"
+    },
+    "management_point": {
+      "name": "{gateway}: Μονάδα Daikin"
+    },
+    "outdoor_unit": {
+      "name": "{gateway}: Εξωτερική μονάδα"
+    },
+    "user_interface": {
+      "name": "{gateway}: Διεπαφή χρήστη"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "daylightsavingtimeenabled": {
+        "name": "Θερινή ώρα ενεργή"
+      },
+      "drykeepsetting": {
+        "name": "Ρύθμιση διατήρησης ξήρανσης"
+      },
+      "gateway_isinerrorstate": {
+        "name": "Πύλη σε κατάσταση σφάλματος"
+      },
+      "iscoolheatmaster": {
+        "name": "Κύρια μονάδα ψύξης/θέρμανσης"
+      },
+      "isfirmwareupdatesupported": {
+        "name": "Υποστηρίζεται ενημέρωση υλικολογισμικού"
+      },
+      "isholidaymodeactive": {
+        "name": "Ενεργή λειτουργία διακοπών"
+      },
+      "isincautionstate": {
+        "name": "Σε κατάσταση προσοχής"
+      },
+      "isinemergencystate": {
+        "name": "Σε κατάσταση έκτακτης ανάγκης"
+      },
+      "isinerrorstate": {
+        "name": "Σε κατάσταση σφάλματος"
+      },
+      "isininstallerstate": {
+        "name": "Σε κατάσταση εγκαταστάτη"
+      },
+      "isinmodeconflict": {
+        "name": "Σε σύγκρουση λειτουργιών"
+      },
+      "isinwarningstate": {
+        "name": "Σε κατάσταση προειδοποίησης"
+      },
+      "islockfunctionenabled": {
+        "name": "Ενεργή λειτουργία κλειδώματος"
+      },
+      "ispowerfulmodeactive": {
+        "name": "Ενεργή λειτουργία ενισχυμένης ισχύος"
+      },
+      "ledenabled": {
+        "name": "LED ενεργό"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Ανανέωση"
+      }
+    },
+    "climate": {
+      "leaving_water_offset": {
+        "name": "Εξερχόμενο νερό",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "fixed": "Σταθερό",
+              "quiet": "Αθόρυβη"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "1": "Θέση 1 (τέρμα αριστερά)",
+              "2": "Θέση 2",
+              "3": "Θέση 3",
+              "4": "Θέση 4",
+              "5": "Θέση 5",
+              "6": "Θέση 6",
+              "7": "Θέση 7 (τέρμα δεξιά)",
+              "fixed": "Σταθερή θέση",
+              "floorheatingairflow": "Ροή αέρα δαπέδου",
+              "off": "Στάση",
+              "on": "Παλινδρόμηση",
+              "windnice": "Ροή αέρα άνεσης"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "1": "Θέση 1 (υψηλότερη)",
+              "2": "Θέση 2",
+              "3": "Θέση 3",
+              "4": "Θέση 4",
+              "5": "Θέση 5",
+              "fixed": "Σταθερή θέση",
+              "floorheatingairflow": "Ροή αέρα δαπέδου",
+              "off": "Στάση",
+              "on": "Παλινδρόμηση",
+              "windnice": "Ροή αέρα άνεσης"
+            }
+          }
+        }
+      },
+      "leaving_water_temperature": {
+        "name": "Θερμοκρασία εξερχόμενου νερού",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "fixed": "Σταθερό",
+              "quiet": "Αθόρυβη"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "1": "Θέση 1 (τέρμα αριστερά)",
+              "2": "Θέση 2",
+              "3": "Θέση 3",
+              "4": "Θέση 4",
+              "5": "Θέση 5",
+              "6": "Θέση 6",
+              "7": "Θέση 7 (τέρμα δεξιά)",
+              "fixed": "Σταθερή θέση",
+              "floorheatingairflow": "Ροή αέρα δαπέδου",
+              "off": "Στάση",
+              "on": "Παλινδρόμηση",
+              "windnice": "Ροή αέρα άνεσης"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "1": "Θέση 1 (υψηλότερη)",
+              "2": "Θέση 2",
+              "3": "Θέση 3",
+              "4": "Θέση 4",
+              "5": "Θέση 5",
+              "fixed": "Σταθερή θέση",
+              "floorheatingairflow": "Ροή αέρα δαπέδου",
+              "off": "Στάση",
+              "on": "Παλινδρόμηση",
+              "windnice": "Ροή αέρα άνεσης"
+            }
+          }
+        }
+      },
+      "room_temperature": {
+        "name": "Θερμοκρασία χώρου",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "fixed": "Σταθερό",
+              "quiet": "Αθόρυβη"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "1": "Θέση 1 (τέρμα αριστερά)",
+              "2": "Θέση 2",
+              "3": "Θέση 3",
+              "4": "Θέση 4",
+              "5": "Θέση 5",
+              "6": "Θέση 6",
+              "7": "Θέση 7 (τέρμα δεξιά)",
+              "fixed": "Σταθερή θέση",
+              "floorheatingairflow": "Ροή αέρα δαπέδου",
+              "off": "Στάση",
+              "on": "Παλινδρόμηση",
+              "windnice": "Ροή αέρα άνεσης"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "1": "Θέση 1 (υψηλότερη)",
+              "2": "Θέση 2",
+              "3": "Θέση 3",
+              "4": "Θέση 4",
+              "5": "Θέση 5",
+              "fixed": "Σταθερή θέση",
+              "floorheatingairflow": "Ροή αέρα Δαπέδου",
+              "off": "Στάση",
+              "on": "Παλινδρόμηση",
+              "windnice": "Ροή αέρα Άνεσης"
+            }
+          }
+        }
+      }
+    },
+    "fan": {
+      "air_purifier": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "anti_pollen": "Κατά της γύρης",
+              "auto": "Αυτόματο",
+              "auto_fan": "Αυτόματος ανεμιστήρας",
+              "circulator": "Κυκλοφορία αέρα",
+              "econo": "Εξοικονόμηση",
+              "moist": "Υγρασία",
+              "off": "Ανενεργό"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "leaving_water_offset": {
+        "name": "Μετατόπιση θερμοκρασίας εξερχόμενου νερού"
+      },
+      "leaving_water_temperature": {
+        "name": "Θερμοκρασία-στόχος εξερχόμενου νερού"
+      }
+    },
+    "select": {
+      "schedule": {
+        "name": "Πρόγραμμα",
+        "state": {
+          "off": "Ανενεργό"
+        }
+      }
+    },
+    "sensor": {
+      "airpurificationmode": {
+        "name": "Λειτουργία καθαρισμού αέρα",
+        "state": {
+          "anti_pollen": "Κατά της γύρης",
+          "auto": "Αυτόματο",
+          "auto_fan": "Αυτόματος ανεμιστήρας",
+          "circulator": "Κυκλοφορία αέρα",
+          "econo": "Εξοικονόμηση",
+          "manual_fan": "Χειροκίνητος ανεμιστήρας",
+          "moist": "Υγρασία",
+          "off": "Ανενεργό"
+        }
+      },
+      "calculatedleavingwatertemperature": {
+        "name": "Υπολογισμένη θερμοκρασία εξερχόμενου νερού"
+      },
+      "calculatedleavingwatertemperature_setpoint": {
+        "name": "Υπολογισμένη θερμοκρασία-στόχος εξερχόμενου νερού"
+      },
+      "controlmode": {
+        "name": "Λειτουργία ελέγχου",
+        "state": {
+          "external_room_temperature": "Εξωτερικός αισθητήρας θερμοκρασίας χώρου",
+          "leaving_water_temperature": "Θερμοκρασία εξερχόμενου νερού",
+          "room_temperature": "Θερμοκρασία χώρου"
+        }
+      },
+      "coolingdailyelectricalconsumption": {
+        "name": "Ημερήσια ηλεκτρική κατανάλωση ψύξης"
+      },
+      "coolingdailygasconsumption": {
+        "name": "Ημερήσια κατανάλωση αερίου ψύξης"
+      },
+      "coolingmonthlyelectricalconsumption": {
+        "name": "Μηνιαία ηλεκτρική κατανάλωση ψύξης"
+      },
+      "coolingmonthlygasconsumption": {
+        "name": "Μηνιαία κατανάλωση αερίου ψύξης"
+      },
+      "coolingmonthlythermaloutput": {
+        "name": "Μηνιαία αποδιδόμενη θερμική ενέργεια ψύξης"
+      },
+      "coolingweeklyelectricalconsumption": {
+        "name": "Εβδομαδιαία ηλεκτρική κατανάλωση ψύξης"
+      },
+      "coolingweeklygasconsumption": {
+        "name": "Εβδομαδιαία κατανάλωση αερίου ψύξης"
+      },
+      "coolingyearlyelectricalconsumption": {
+        "name": "Ετήσια ηλεκτρική κατανάλωση ψύξης"
+      },
+      "coolingyearlygasconsumption": {
+        "name": "Ετήσια κατανάλωση αερίου ψύξης"
+      },
+      "coolingyearlythermaloutput": {
+        "name": "Ετήσια αποδιδόμενη θερμική ενέργεια ψύξης"
+      },
+      "currentpowerconsumption": {
+        "name": "Τρέχουσα κατανάλωση ισχύος"
+      },
+      "currentthermaloutput": {
+        "name": "Τρέχουσα αποδιδόμενη θερμική ισχύς"
+      },
+      "datetime": {
+        "name": "Ημερομηνία/Ώρα"
+      },
+      "deltad": {
+        "name": "DeltaD"
+      },
+      "errorcode": {
+        "name": "Κωδικός σφάλματος"
+      },
+      "fanmotorrotationspeed": {
+        "name": "Ταχύτητα περιστροφής κινητήρα ανεμιστήρα"
+      },
+      "gateway_errorcode": {
+        "name": "Κωδικός σφάλματος πύλης"
+      },
+      "heatexchangertemperature": {
+        "name": "Θερμοκρασία εναλλάκτη θερμότητας"
+      },
+      "heatingdailyelectricalconsumption": {
+        "name": "Ημερήσια ηλεκτρική κατανάλωση θέρμανσης"
+      },
+      "heatingdailygasconsumption": {
+        "name": "Ημερήσια κατανάλωση αερίου θέρμανσης"
+      },
+      "heatingmonthlyelectricalconsumption": {
+        "name": "Μηνιαία ηλεκτρική κατανάλωση θέρμανσης"
+      },
+      "heatingmonthlygasconsumption": {
+        "name": "Μηνιαία κατανάλωση αερίου θέρμανσης"
+      },
+      "heatingmonthlythermaloutput": {
+        "name": "Μηνιαία αποδιδόμενη θερμική ενέργεια θέρμανσης"
+      },
+      "heatingweeklyelectricalconsumption": {
+        "name": "Εβδομαδιαία ηλεκτρική κατανάλωση θέρμανσης"
+      },
+      "heatingweeklygasconsumption": {
+        "name": "Εβδομαδιαία κατανάλωση αερίου θέρμανσης"
+      },
+      "heatingyearlyelectricalconsumption": {
+        "name": "Ετήσια ηλεκτρική κατανάλωση θέρμανσης"
+      },
+      "heatingyearlygasconsumption": {
+        "name": "Ετήσια κατανάλωση αερίου θέρμανσης"
+      },
+      "heatingyearlythermaloutput": {
+        "name": "Ετήσια αποδιδόμενη θερμική ενέργεια θέρμανσης"
+      },
+      "heatupmode": {
+        "name": "Λειτουργία προθέρμανσης",
+        "state": {
+          "reheat_only": "Μόνο επαναθέρμανση",
+          "reheat_schedule": "Πρόγραμμα επαναθέρμανσης",
+          "schedule_only": "Μόνο πρόγραμμα",
+          "scheduled_reheat": "Προγραμματισμένη επαναθέρμανση"
+        }
+      },
+      "holiday_end_date": {
+        "name": "Ημερομηνία λήξης διακοπών"
+      },
+      "holiday_start_date": {
+        "name": "Ημερομηνία έναρξης διακοπών"
+      },
+      "ipaddress": {
+        "name": "Διεύθυνση IP"
+      },
+      "leavingwateroffset": {
+        "name": "Μετατόπιση (offset) θερμοκρασίας εξερχόμενου νερού"
+      },
+      "leavingwatertemperature": {
+        "name": "Θερμοκρασία εξερχόμενου νερού"
+      },
+      "operationmode": {
+        "name": "Τρόπος λειτουργίας",
+        "state": {
+          "auto": "Αυτόματο",
+          "cooling": "Ψύξη",
+          "dry": "Αφύγρανση",
+          "fan_only": "Μόνο ανεμιστήρας",
+          "heating": "Θέρμανση",
+          "heating_day": "Θέρμανση ημέρας",
+          "heating_night": "Θέρμανση νύχτας",
+          "humidification": "Ύγρανση",
+          "off": "Ανενεργό",
+          "standby": "Αναμονή"
+        }
+      },
+      "outdoortemperature": {
+        "name": "Εξωτερική θερμοκρασία"
+      },
+      "pm10concentration": {
+        "name": "Συγκέντρωση PM10"
+      },
+      "pm1concentration": {
+        "name": "Συγκέντρωση PM1"
+      },
+      "pm25concentration": {
+        "name": "Συγκέντρωση PM2.5"
+      },
+      "ratelimitremainingday": {
+        "name": "Υπόλοιπο ημερήσιου ορίου κλήσεων"
+      },
+      "ratelimitretryafter": {
+        "name": "Επανάληψη μετά από όριο κλήσεων"
+      },
+      "regioncode": {
+        "name": "Κωδικός περιοχής"
+      },
+      "roomhumidity": {
+        "name": "Υγρασία χώρου"
+      },
+      "roomtemperature": {
+        "name": "Θερμοκρασία χώρου"
+      },
+      "setpointmode": {
+        "name": "Λειτουργία σημείου ρύθμισης",
+        "state": {
+          "fixed": "Σταθερό",
+          "weather_dependent": "Ανάλογα με τον καιρό",
+          "weather_dependent_cooling_fixed_heating": "Ψύξη ανάλογα με τον καιρό, σταθερή θέρμανση",
+          "weather_dependent_heating_fixed_cooling": "Θέρμανση ανάλογα με τον καιρό, σταθερή ψύξη"
+        }
+      },
+      "sgtin": {
+        "name": "SGTIN"
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "suctiontemperature": {
+        "name": "Θερμοκρασία αναρρόφησης"
+      },
+      "tanktemperature": {
+        "name": "Θερμοκρασία δοχείου ΖΝΧ"
+      },
+      "timezone": {
+        "name": "Ζώνη ώρας"
+      },
+      "wificonnectionssid": {
+        "name": "SSID σύνδεσης WiFi"
+      },
+      "wificonnectionstrength": {
+        "name": "Ισχύς σήματος WiFi"
+      }
+    },
+    "switch": {
+      "economode": {
+        "name": "Λειτουργία εξοικονόμησης"
+      },
+      "onoffmode": {
+        "name": "Ισχύς"
+      },
+      "powerfulmode": {
+        "name": "Λειτουργία ενισχυμένης ισχύος"
+      },
+      "streamermode": {
+        "name": "Λειτουργία Streamer"
+      }
+    },
+    "update": {
+      "firmwareupdate": {
+        "name": "Ενημέρωση υλικολογισμικού"
+      }
+    }
+  },
+  "exceptions": {
+    "air_purifier_mode_unavailable": {
+      "message": "Ο έλεγχος λειτουργίας του καθαριστή αέρα δεν είναι διαθέσιμος για το {device}"
+    },
+    "air_purifier_power_unavailable": {
+      "message": "Ο έλεγχος τροφοδοσίας του καθαριστή αέρα δεν είναι διαθέσιμος για το {device}"
+    },
+    "air_purifier_preset_and_percentage": {
+      "message": "Επιλέξτε είτε μια προρύθμιση είτε μια ταχύτητα ανεμιστήρα για το {device}"
+    },
+    "air_purifier_set_mode_failed": {
+      "message": "Αποτυχία ρύθμισης της λειτουργίας καθαρισμού αέρα για το {device}"
+    },
+    "air_purifier_set_percentage_failed": {
+      "message": "Αποτυχία ρύθμισης της ταχύτητας ανεμιστήρα για το {device}"
+    },
+    "air_purifier_speed_unavailable": {
+      "message": "Ο έλεγχος ταχύτητας του καθαριστή αέρα δεν είναι διαθέσιμος για το {device}"
+    },
+    "air_purifier_turn_off_failed": {
+      "message": "Αποτυχία απενεργοποίησης του {device}"
+    },
+    "air_purifier_turn_on_failed": {
+      "message": "Αποτυχία ενεργοποίησης του {device}"
+    },
+    "api_error": {
+      "message": "Το Daikin API επέστρεψε HTTP {status}"
+    },
+    "authentication_failed": {
+      "message": "Αποτυχία ελέγχου ταυτότητας στο Daikin API"
+    },
+    "climate_hvac_mode_unavailable": {
+      "message": "Η ζητούμενη λειτουργία HVAC δεν είναι διαθέσιμη για το {device}"
+    },
+    "climate_operation_mode_unavailable": {
+      "message": "Δεν είναι δυνατή η ρύθμιση της θερμοκρασίας για το {device} επειδή ο τρόπος λειτουργίας του δεν είναι διαθέσιμος"
+    },
+    "climate_power_unavailable": {
+      "message": "Ο έλεγχος τροφοδοσίας δεν είναι διαθέσιμος για το {device}"
+    },
+    "climate_temperature_unavailable": {
+      "message": "Ο έλεγχος θερμοκρασίας δεν είναι διαθέσιμος για το {device}"
+    },
+    "connection_failed": {
+      "message": "Δεν είναι δυνατή η σύνδεση με το Daikin API"
+    },
+    "fan_control_unavailable": {
+      "message": "Δεν είναι δυνατή η ρύθμιση της λειτουργίας ανεμιστήρα για το {device} επειδή τα δεδομένα ελέγχου ανεμιστήρα δεν είναι διαθέσιμα"
+    },
+    "fan_mode_unavailable": {
+      "message": "Η ζητούμενη λειτουργία ανεμιστήρα δεν είναι διαθέσιμη για το {device}"
+    },
+    "firmware_install_failed": {
+      "message": "Αποτυχία εγκατάστασης υλικολογισμικού στο {device}"
+    },
+    "firmware_install_unavailable": {
+      "message": "Η εγκατάσταση υλικολογισμικού δεν είναι διαθέσιμη για το {device}"
+    },
+    "holiday_mode_unavailable": {
+      "message": "Η λειτουργία διακοπών δεν είναι διαθέσιμη για το {device}"
+    },
+    "holiday_period_invalid": {
+      "message": "Η ημερομηνία λήξης των διακοπών πρέπει να είναι ίδια ή μεταγενέστερη της ημερομηνίας έναρξης για το {device}"
+    },
+    "invalid_response": {
+      "message": "Το Daikin API επέστρεψε μη έγκυρη απόκριση"
+    },
+    "manual_refresh_deferred": {
+      "message": "Η ανανέωση αναβλήθηκε· δοκιμάστε ξανά σε {seconds} δευτερόλεπτα"
+    },
+    "operation_mode_changes_power": {
+      "message": "Η αλλαγή του {device} σε αυτόν τον τρόπο λειτουργίας θα το ενεργοποιούσε ή θα το απενεργοποιούσε. Χρησιμοποιήστε την οντότητα κλιματισμού"
+    },
+    "operation_mode_unavailable": {
+      "message": "Ο ζητούμενος τρόπος λειτουργίας δεν είναι διαθέσιμος για το {device}"
+    },
+    "preset_mode_unavailable": {
+      "message": "Η ζητούμενη προρύθμιση δεν είναι διαθέσιμη για το {device}"
+    },
+    "rate_limit_exceeded": {
+      "message": "Υπέρβαση ορίου κλήσεων του Daikin API"
+    },
+    "refresh_deferred": {
+      "message": "Η ανανέωση καθυστερεί εν αναμονή νέας προσπάθειας προς το Daikin API"
+    },
+    "refresh_failed": {
+      "message": "Αποτυχία ανανέωσης των συσκευών Daikin"
+    },
+    "schedule_action_unsupported": {
+      "message": "Τα προγράμματα του {device} δεν μπορούν να ορίσουν {action}"
+    },
+    "schedule_data_incomplete": {
+      "message": "Δώστε κάθε πρόγραμμα κάθε τρόπου λειτουργίας που αλλάζετε για το {device}"
+    },
+    "schedule_data_invalid": {
+      "message": "Τα δεδομένα προγράμματος δεν είναι έγκυρα για το {device}"
+    },
+    "schedule_data_unavailable": {
+      "message": "Η επεξεργασία προγράμματος δεν είναι διαθέσιμη για το {device}"
+    },
+    "schedule_data_update_failed": {
+      "message": "Αποτυχία ενημέρωσης των δεδομένων προγράμματος για το {device}"
+    },
+    "schedule_select_failed": {
+      "message": "Αποτυχία επιλογής προγράμματος για το {device}"
+    },
+    "schedule_selection_unavailable": {
+      "message": "Δεν είναι δυνατή η επιλογή προγράμματος για το {device} επειδή τα δεδομένα προγράμματος δεν είναι διαθέσιμα"
+    },
+    "set_fan_mode_failed": {
+      "message": "Αποτυχία ρύθμισης της λειτουργίας ανεμιστήρα για το {device}"
+    },
+    "set_holiday_period_failed": {
+      "message": "Αποτυχία ρύθμισης της περιόδου διακοπών για το {device}"
+    },
+    "set_hvac_mode_failed": {
+      "message": "Αποτυχία ρύθμισης της λειτουργίας HVAC για το {device}"
+    },
+    "set_operation_mode_failed": {
+      "message": "Αποτυχία ρύθμισης του τρόπου λειτουργίας για το {device}"
+    },
+    "set_preset_mode_failed": {
+      "message": "Αποτυχία ρύθμισης της προρύθμισης για το {device}"
+    },
+    "set_swing_mode_failed": {
+      "message": "Αποτυχία ρύθμισης της λειτουργίας παλινδρόμησης για το {device}"
+    },
+    "set_temperature_failed": {
+      "message": "Αποτυχία ρύθμισης της θερμοκρασίας για το {device}"
+    },
+    "swing_control_unavailable": {
+      "message": "Ο έλεγχος παλινδρόμησης δεν είναι διαθέσιμος για το {device}"
+    },
+    "switch_state_unavailable": {
+      "message": "Δεν είναι δυνατή η αλλαγή του {device} επειδή η τρέχουσα κατάσταση του διακόπτη δεν είναι διαθέσιμη"
+    },
+    "switch_turn_off_failed": {
+      "message": "Αποτυχία απενεργοποίησης του {device}"
+    },
+    "switch_turn_on_failed": {
+      "message": "Αποτυχία ενεργοποίησης του {device}"
+    },
+    "turn_off_failed": {
+      "message": "Αποτυχία απενεργοποίησης του {device}"
+    },
+    "turn_on_failed": {
+      "message": "Αποτυχία ενεργοποίησης του {device}"
+    },
+    "water_heater_off": {
+      "message": "Δεν είναι δυνατή η ρύθμιση της θερμοκρασίας για το {device} όσο είναι απενεργοποιημένο"
+    },
+    "water_heater_on_off_unavailable": {
+      "message": "Ο έλεγχος ενεργοποίησης/απενεργοποίησης του θερμοσίφωνα δεν είναι διαθέσιμος για το {device}"
+    },
+    "water_heater_operation_mode_unavailable": {
+      "message": "Ο ζητούμενος τρόπος λειτουργίας θερμοσίφωνα δεν είναι διαθέσιμος για το {device}"
+    },
+    "water_heater_set_operation_mode_failed": {
+      "message": "Αποτυχία ρύθμισης του τρόπου λειτουργίας για το {device}"
+    },
+    "water_heater_set_temperature_failed": {
+      "message": "Αποτυχία ρύθμισης της θερμοκρασίας για το {device}"
+    },
+    "water_heater_temperature_not_settable": {
+      "message": "Δεν είναι δυνατή η ρύθμιση της θερμοκρασίας για το {device} επειδή δεν είναι εγγράψιμη"
+    },
+    "water_heater_turn_off_failed": {
+      "message": "Αποτυχία απενεργοποίησης του {device}"
+    },
+    "water_heater_turn_on_failed": {
+      "message": "Αποτυχία ενεργοποίησης του {device}"
+    }
+  },
+  "issues": {
+    "climate_calculated_removed": {
+      "title": "Η {entity_id} αφαιρέθηκε",
+      "description": "Η έκδοση 6 δεν έχει οντότητα κλιματισμού για υπολογισμένη τιμή ρύθμισης, γι' αυτό η `{entity_id}` αφαιρέθηκε. Η υπολογισμένη θερμοκρασία είναι πλέον αισθητήρας της ίδιας συσκευής. Ελέγξτε τους αυτοματισμούς, τα σενάρια και τους πίνακες ελέγχου που τη χρησιμοποιούν."
+    },
+    "climate_calculated_removed_used": {
+      "title": "Η {entity_id} αφαιρέθηκε",
+      "description": "Η έκδοση 6 δεν έχει οντότητα κλιματισμού για υπολογισμένη τιμή ρύθμισης, γι' αυτό η `{entity_id}` αφαιρέθηκε. Η υπολογισμένη θερμοκρασία είναι πλέον αισθητήρας της ίδιας συσκευής. Ελέγξτε τους αυτοματισμούς, τα σενάρια και τους πίνακες ελέγχου που τη χρησιμοποιούν. Αυτοί οι αυτοματισμοί και τα σενάρια τη χρησιμοποιούν:\n\n{items}"
+    },
+    "climate_entity_removed": {
+      "title": "Η {entity_id} αφαιρέθηκε",
+      "description": "Η έκδοση 6 έχει μία οντότητα κλιματισμού ανά ζώνη, γι' αυτό η ξεχωριστή οντότητα κλιματισμού `{entity_id}` αφαιρέθηκε. Η λειτουργία HVAC και η ενεργοποίηση/απενεργοποίηση βρίσκονται στην οντότητα κλιματισμού της ζώνης. Ενεργοποιήστε αυτή την οντότητα αν είναι απενεργοποιημένη. Ελέγξτε τους αυτοματισμούς, τα σενάρια και τους πίνακες ελέγχου που χρησιμοποιούν το `{entity_id}`."
+    },
+    "climate_entity_removed_used": {
+      "title": "Η {entity_id} αφαιρέθηκε",
+      "description": "Η έκδοση 6 έχει μία οντότητα κλιματισμού ανά ζώνη, γι' αυτό η ξεχωριστή οντότητα κλιματισμού `{entity_id}` αφαιρέθηκε. Η λειτουργία HVAC και η ενεργοποίηση/απενεργοποίηση βρίσκονται στην οντότητα κλιματισμού της ζώνης. Ενεργοποιήστε αυτή την οντότητα αν είναι απενεργοποιημένη. Ελέγξτε τους αυτοματισμούς, τα σενάρια και τους πίνακες ελέγχου που χρησιμοποιούν το `{entity_id}`. Αυτοί οι αυτοματισμοί και τα σενάρια τη χρησιμοποιούν:\n\n{items}"
+    },
+    "climate_target_removed": {
+      "title": "Η {entity_id} αφαιρέθηκε",
+      "description": "Η έκδοση 6 έχει μία οντότητα κλιματισμού ανά ζώνη, γι' αυτό η ξεχωριστή οντότητα κλιματισμού `{entity_id}` αφαιρέθηκε. Η θερμοκρασία που ρύθμιζε είναι πλέον οντότητα αριθμού της ίδιας συσκευής· αλλάξτε την με `number.set_value`. Η λειτουργία HVAC και η ενεργοποίηση/απενεργοποίηση βρίσκονται στην οντότητα κλιματισμού της ζώνης. Ενεργοποιήστε αυτή την οντότητα αν είναι απενεργοποιημένη. Ελέγξτε τους αυτοματισμούς, τα σενάρια και τους πίνακες ελέγχου που χρησιμοποιούν το `{entity_id}`."
+    },
+    "climate_target_removed_used": {
+      "title": "Η {entity_id} αφαιρέθηκε",
+      "description": "Η έκδοση 6 έχει μία οντότητα κλιματισμού ανά ζώνη, γι' αυτό η ξεχωριστή οντότητα κλιματισμού `{entity_id}` αφαιρέθηκε. Η θερμοκρασία που ρύθμιζε είναι πλέον οντότητα αριθμού της ίδιας συσκευής· αλλάξτε την με `number.set_value`. Η λειτουργία HVAC και η ενεργοποίηση/απενεργοποίηση βρίσκονται στην οντότητα κλιματισμού της ζώνης. Ενεργοποιήστε αυτή την οντότητα αν είναι απενεργοποιημένη. Ελέγξτε τους αυτοματισμούς, τα σενάρια και τους πίνακες ελέγχου που χρησιμοποιούν το `{entity_id}`. Αυτοί οι αυτοματισμοί και τα σενάρια τη χρησιμοποιούν:\n\n{items}"
+    },
+    "entity_removed_used": {
+      "title": "Η {entity_id} αφαιρέθηκε",
+      "description": "Η έκδοση 6 αφαίρεσε την `{entity_id}`: την παρέχει πλέον άλλη οντότητα της ίδιας συσκευής ή δεν υποστηρίζεται πλέον. Ελέγξτε τους αυτοματισμούς, τα σενάρια και τους πίνακες ελέγχου που τη χρησιμοποιούν. Αυτοί οι αυτοματισμοί και τα σενάρια τη χρησιμοποιούν:\n\n{items}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "high_scan_interval": "Διάστημα ενημέρωσης περιόδου υψηλής συχνότητας (λεπτά)",
+          "high_scan_start": "Ώρα έναρξης περιόδου υψηλής συχνότητας",
+          "homekit_fan_mode_aliases": "Εμφάνιση ψευδωνύμων ταχύτητας ανεμιστήρα συμβατών με HomeKit",
+          "low_scan_interval": "Διάστημα ενημέρωσης περιόδου χαμηλής συχνότητας (λεπτά)",
+          "low_scan_start": "Ώρα έναρξης περιόδου χαμηλής συχνότητας",
+          "scan_ignore": "Αριθμός δευτερολέπτων κατά τα οποία αγνοείται η ανανέωση δεδομένων μετά από εντολή"
+        },
+        "description": "Ρύθμιση συχνότητας ανάκτησης δεδομένων από το Daikin Onecta Cloud",
+        "title": "Daikin Onecta"
+      }
+    }
+  },
+  "selector": {
+    "operation_mode": {
+      "options": {
+        "auto": "Αυτόματο",
+        "cooling": "Ψύξη",
+        "dry": "Αφύγρανση",
+        "fan_only": "Μόνο ανεμιστήρας",
+        "heating": "Θέρμανση",
+        "heating_day": "Θέρμανση ημέρας",
+        "heating_night": "Θέρμανση νύχτας",
+        "humidification": "Ύγρανση"
+      }
+    }
+  },
+  "services": {
+    "get_schedule_data": {
+      "description": "Επιστρέφει τους ακατέργαστους ορισμούς προγραμμάτων της Daikin, ομαδοποιημένους ανά οντότητα και τρόπο λειτουργίας, για ζώνες κλιματισμού, δεξαμενές ζεστού νερού χρήσης και καθαριστές αέρα.",
+      "name": "Λήψη δεδομένων προγράμματος"
+    },
+    "set_holiday_period": {
+      "description": "Ενεργοποιεί τη λειτουργία διακοπών για μια ζώνη κλιματισμού με προσαρμοσμένο εύρος ημερομηνιών.",
+      "fields": {
+        "end_date": {
+          "description": "Τελευταία ημέρα της περιόδου διακοπών.",
+          "name": "Ημερομηνία λήξης"
+        },
+        "start_date": {
+          "description": "Πρώτη ημέρα της περιόδου διακοπών.",
+          "name": "Ημερομηνία έναρξης"
+        }
+      },
+      "name": "Ορισμός περιόδου διακοπών"
+    },
+    "set_operation_mode": {
+      "description": "Ορίζει τον τρόπο λειτουργίας μιας κλιματικής ζώνης χωρίς να την ενεργοποιεί ή να την απενεργοποιεί.",
+      "fields": {
+        "operation_mode": {
+          "description": "Ο τρόπος λειτουργίας που θα οριστεί. Η συσκευή πρέπει να τον υποστηρίζει.",
+          "name": "Τρόπος λειτουργίας"
+        }
+      },
+      "name": "Ορισμός τρόπου λειτουργίας"
+    },
+    "set_schedule_data": {
+      "description": "Αντικαθιστά όλα τα προγράμματα κάθε τρόπου λειτουργίας με επεξεργασμένους ακατέργαστους ορισμούς που επέστρεψε η ενέργεια «Λήψη δεδομένων προγράμματος».",
+      "fields": {
+        "schedules": {
+          "description": "Αντιστοίχιση τρόπου λειτουργίας σε αναγνωριστικά προγραμμάτων και πλήρεις ορισμούς προγραμμάτων.",
+          "name": "Προγράμματα"
+        }
+      },
+      "name": "Ορισμός δεδομένων προγράμματος"
+    }
+  },
+  "system_health": {
+    "info": {
+      "api_status": "Διακομιστής API",
+      "max_day": "Μέγιστο ανά ημέρα",
+      "max_minute": "Μέγιστο ανά λεπτό",
+      "oauth2_status": "Διακομιστής OAuth2",
+      "oauth2_token_valid": "Το OAuth2 token είναι έγκυρο",
+      "ratelimit_reset": "Επαναφορά ορίου κλήσεων",
+      "remaining_day": "Υπόλοιπο ανά ημέρα",
+      "remaining_minute": "Υπόλοιπο ανά λεπτό",
+      "retry_after": "Επανάληψη μετά από"
+    }
+  }
+}

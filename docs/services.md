@@ -2365,6 +2365,53 @@ official-API route; fallback below).
 - **Fallback:** wnsm v1.9.1 (portal login, password in HA, scraper-fragile)
   exposes the same data — vendor it on demand if the official API ever dies.
 
+### Daikin Onecta (A/C via cloud)
+
+Daikin A/C control via the **Onecta cloud** (no local API in this integration —
+cloud-only; outage ⇒ entities unavailable, local fallback is the Onecta app).
+
+- **Integration:** `homeassistant/config/custom_components/daikin_onecta/`
+  — jwillemsen/daikin_onecta **v6.2.4**, vendored **in git** (no HACS; same
+  ritual as auth_oidc / Wiener Netze: fetch the tag tarball → replace the
+  folder → review the diff → commit → restart `podman-compose@homeassistant`).
+  v6 requires HA ≥ 2026.12 (image pinned 2026.12.2). Thin HA layer over the
+  `daikin-onecta` PyPI package — HA pip-installs it into `config/deps/`
+  (gitignored) at first setup, **pinned exactly** in `manifest.json`
+  (`daikin-onecta==0.7.11`); the pin is part of the bump ritual. Needs
+  outbound HTTPS to the Onecta API + pypi.org. Upstream has proposed folding
+  the integration into HA Core — check releases/issues **before** bumping the
+  HA image; if it lands in core, prefer the core integration and drop the
+  vendored copy.
+- **Config:** UI config flow (Settings → Devices & Services → Add
+  Integration → "Daikin Onecta"): account name + OAuth client ID/secret (HA
+  stores them as Application Credentials; the entry + OAuth tokens live in
+  `.storage/`, gitignored, covered by `./backup-ha-config.sh`). No
+  `configuration.yaml` change. One config entry per Onecta account (single
+  account here).
+- **Secrets:** Bitwarden item `daikin-onecta-client-secret` (Daikin developer
+  portal application client ID/secret) — never in a tracked file.
+- **API onboarding (one-time):** account at
+  https://developer.cloud.daikineurope.com with the **same login/email as the
+  Onecta app** (a different login shows zero devices) → create an application
+  with redirect URI `https://homeassistant.sseifried.link/auth/external/callback`
+  (the README prefers `https://my.home-assistant.io/redirect/oauth`, but that
+  needs the My HA integration + linked account; the direct callback is the
+  documented fallback and must match HA's `external_url` exactly) → client
+  ID/secret into Bitwarden. During the OAuth dance: tick the permission
+  checkbox, "I agree", then **Link account** on the redirect page.
+- **Quota:** private Daikin developer accounts get **200 API calls/day**;
+  default polling ≈ 55% (~110), the rest is for control commands — keep the
+  default polling intervals, never add chatty automations; remaining-calls
+  diagnostic sensor + System Health show usage.
+- **Entities:** one climate entity per zone (+ fan/number/select/switch/sensor
+  platforms as the unit advertises); actions `daikin_onecta.set_holiday_period`
+  / `set_operation_mode` / schedule get/set. Energy: use the integration's
+  long-term statistics (not the daily sensors — Daikin's 22:00–24:00 block
+  lands after midnight) in the energy dashboard.
+- **Upgrade gotcha:** v6 was a full rewrite of v5 (entity renames, presets
+  `eco`/`boost`, one climate entity per zone) — migration notes only matter
+  for v5→v6 upgrades; this install started fresh on v6.
+
 ### USB radios (future toggle)
 
 ZHA / Zigbee2MQTT via a USB dongle needs privileged mode + device passthrough —
