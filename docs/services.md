@@ -1374,11 +1374,13 @@ Rules that come with this topology:
   (PC, reads `metadata.db` directly, no Calibre app; dry-run first) into
   the plain `Author/Title/Title - Author.<ext>` tree; `metadata.db` +
   `.calnotes` live on in `calibre-archive-<YYYY-MM>.zip` on the Share.
-- **Unverified upstream behavior, probe before relying on it:** what an
-  in-app book delete does to the files on a writable library is not
-  documented upstream (STORAGE.md documents read-only libraries only).
-  Not probed at rollout (user decision 2026-12-10) — verify before
-  relying on file removal.
+- **In-app delete: partially probed (2026-12-12):** the in-app cleanup
+  tool removed 64 stale records (paths gone after the restructure) and
+  the file count stayed at 1200 — deleting records whose files are
+  already missing is file-safe. Deleting records that point at LIVE
+  files remains unprobed upstream (STORAGE.md documents read-only
+  libraries only) — do NOT rely on in-app delete to remove files from
+  disk.
 - **Library layout (dedup + restructure, user decisions 2026-12-11,
   tool `bookorbit/tools/dedup-restructure-library.sh`, dry-run first):**
   one `Author/Title/Title - Author.<ext>` tree for all books (bundle
