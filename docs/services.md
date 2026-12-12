@@ -1369,6 +1369,9 @@ Rules that come with this topology:
   recovery net; retention recorded in operations.md). The PC's Nextcloud
   client MUST selective-sync-exclude `Sync/Books` (and the retired
   `Sync/Calibre`) — PC edits would be clobbered by the next push.
+  The mirror is the **only off-host copy** — `/srv/books` is not in
+  the restic pipeline; risk accepted 2026-12-12 (content is
+  re-downloadable; details in docs/operations.md "Backup risk").
 - **Calibre is decommissioned** (user decision 2026-12-08): the
   historical library was migrated by `bookorbit/tools/restructure-calibre-library.sh`
   (PC, reads `metadata.db` directly, no Calibre app; dry-run first) into
@@ -1384,8 +1387,11 @@ Rules that come with this topology:
 - **Library layout (dedup + restructure, user decisions 2026-12-11,
   tool `bookorbit/tools/dedup-restructure-library.sh`, dry-run first):**
   one `Author/Title/Title - Author.<ext>` tree for all books (bundle
-  books get their names from EPUB OPF metadata; undecidable files land
-  in `Unsorted/` for a manual pass — never guessed); magazines under
+   books get their names from EPUB OPF metadata; undecidable files land
+   in `Unsorted/` for a manual pass — never guessed; the queue is
+   mapped with `bookorbit/tools/suggest-unsorted-moves.sh`, dry-run CSV
+   first, `--apply` for the confident subset — see docs/operations.md
+   "Unsorted queue"); magazines under
   `Magazines/<mag>/<year>/`, comics under `Comics/`; **format policy:
   EPUB + PDF per book** (best remaining format if a book has neither;
   `.prc`/`.docx` dropped — BookOrbit cannot display them); zip
