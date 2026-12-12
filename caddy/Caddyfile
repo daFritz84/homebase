@@ -243,6 +243,14 @@ grafana.sseifried.link {
 # path_regexp is RE2 MatchString, unanchored).
 dash.sseifried.link {
 	import tls
+	# Root redirects to the Overview public dashboard (the household entry
+	# URL — 302, NOT 301: recreating a public entry mints a new UUID and a
+	# cached 301 would pin the old token forever). The tunnel carries a
+	# matching ^/$ rule so this works on the internet path too.
+	@root path /
+	handle @root {
+		redir * https://dash.sseifried.link/public-dashboards/01d7f37cb7484ed99b83786b9e109c40 302
+	}
 	@public path_regexp ^/(public-dashboards|public|api/public)/.*$
 	handle @public {
 		reverse_proxy grafana:3000 {
