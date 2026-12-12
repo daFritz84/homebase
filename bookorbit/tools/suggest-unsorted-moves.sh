@@ -111,6 +111,7 @@ def pdf_meta(path):
                     "adobe", "unknown", "owner", "administrator", "windows",
                     "copyright", "layer 1", "cover", "untitled", "page 1"}
             if 1 < len(val) < 200 and val.lower() not in junk \
+                    and "[" not in val and "\\" not in val \
                     and not val.lower().startswith("microsoft"):
                 out[key] = val
     return out or None
@@ -119,7 +120,8 @@ def fname_meta(name, ext):
     stem = name[: -(len(ext) + 1)] if ext else name
     m = re.match(r"^\[([\w .&-]+?)\]_(.*?)(\(BookZZ\.org\))?$", stem)
     if m:
-        author = author_norm(m.group(1).replace("_", " ").strip())
+        w = m.group(1).replace("_", " ").split()
+        author = f"{w[0]}, {' '.join(w[1:])}" if len(w) > 1 else w[0]
         title = re.sub(r"\s+", " ", m.group(2).replace("_", " ")).strip()
         return title, author, "BookZZ filename"
     stem2 = re.sub(r"^\d{8,}", "", stem)
@@ -208,9 +210,9 @@ if APPLY:
     import shutil
     moved, skipped = 0, []
     for cur, sug, basis in rows:
-        if not sug.endswith("dir") and "magazine" not in basis:
+        if "-> new dir" not in basis and "magazine" not in basis:
             continue
-        if sug.startswith("Unsorted/") or sug.endswith("(no slug match)") or "undecidable" in sug:
+        if sug.startswith("Unsorted/") or "(no slug match)" in sug or "undecidable" in sug:
             continue
         name = cur.split("/", 1)[1]
         dst_dir = os.path.join(src, sug.rstrip("/"))
