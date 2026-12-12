@@ -268,6 +268,8 @@ systemctl --user list-timers bookorbit-books-sync.timer
 rclone check /srv/books books:Sync/Books    # replica verification
 ./tools/dedup-restructure-library.sh        # library restructure, dry-run
 ./tools/dedup-restructure-library.sh --apply  # stage /srv/books.new + reports
+./tools/suggest-unsorted-moves.sh           # map Unsorted/ files to targets (read-only CSV)
+./tools/suggest-unsorted-moves.sh --apply   # apply the confident subset (moves via app container)
 ```
 
 - **Share/WAN down:** the push fails, `BooksSyncFailed` fires, the
@@ -277,11 +279,31 @@ rclone check /srv/books books:Sync/Books    # replica verification
   gone from the server — **filtered to book formats** (see
   docs/services.md), so Share-only extras (videos, zips) are never
   touched. Recovery = Nextcloud trashbin/versions.
+- **Backup risk (accepted, user decision 2026-12-12):** the Share
+  mirror is the **only off-host copy** — `/srv/books` is NOT in the
+  restic pipeline (`backup/backup.conf` SERVICES covers service data
+  dirs only; 27 GB of books would blow the 5 GB repo budget and land
+  on the same Hetzner provider). A master-side deletion propagates to
+  the Share on the next push; the safety net is Nextcloud's built-in
+  versioning + trashbin, not point-in-time backups. Accepted because
+  the content is re-downloadable (Humble/publisher accounts).
 - **Adding books via the Share:** drop book-format files into
   `Sync/Books`, pull once with the same filter
   (`rclone copy books:Sync/Books /srv/books --ignore-case --include
   "**.{epub,pdf,mobi,azw3,azw,fb2,kepub,cbz,cbr,djvu,zip}"`), rescan
   in-app. The timer push never pulls Share-side additions.
+- **Unsorted queue (permanent):** the restructure/add-books flows route
+  undecidable files to `Unsorted/` — never guessed. Map them with
+  `./tools/suggest-unsorted-moves.sh` (PDF `/Info` metadata + filename
+  heuristics → CSV of `current,suggested,basis`; read-only), review the
+  CSV, then `--apply` moves the confident subset (falls back to
+  `podman exec` the app container because root-owned dirs in
+  root-mapped `/srv/books` are not writable by chef). Undecidable
+  residue stays in `Unsorted/` (title-only dir per file; zip
+  supplements of books not in the library). After any move, restart
+  `podman-compose@bookorbit` (startup rescan re-links paths) and let
+  BookOrbit's in-app cleanup tool flag stale records — deleting
+  file-missing records is file-safe (probed 2026-12-12).
 - **Restructure swap (2026-12-11 flow):** after
   `./tools/dedup-restructure-library.sh --apply` staged `/srv/books.new`
   and the reports look clean: `mv /srv/books /srv/books.old && mv
