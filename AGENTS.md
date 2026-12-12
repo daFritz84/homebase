@@ -66,8 +66,12 @@ ssh chef@192.168.178.249 'cd ~/src/homebase/caddy && podman run --rm --env-file 
   homebase-caddy:<tag> caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile'
 ```
 
-gitleaks, compose, shellcheck, yamllint, hadolint and caddy checks run in CI
-(`.github/workflows/ci.yml`) — a red CI is a stop signal.
+gitleaks, compose, shellcheck, yamllint, hadolint, caddy and the test suites run in CI
+(`.github/workflows/ci.yml`) — a red CI is a stop signal. The `tests` job runs
+`backup/tests/` (bats — sandboxed run-weekly-backups.sh + SERVICES drift guard) and
+`bookorbit/tests/` (unittest — PDF /Info + filename parsing fixtures); run them locally
+with `/tmp/bats-core/bin/bats backup/tests/` and
+`python3 -m unittest discover -s bookorbit/tests`.
 yamllint lints only `homepage/config/` and `monitoring/` against the root `.yamllint`
 (line-length max 100 — PromQL/compose lines do not wrap at the default 80); pre-check with
 `yamllint homepage/config/ monitoring/` (auto-discovers `.yamllint`).

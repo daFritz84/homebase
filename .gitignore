@@ -95,3 +95,7 @@ cloudflared/credentials.json
 
 # Kilo working plans (local migration notes, not part of the stack)
 .kilo/plans/
+
+# Python bytecode from local test runs
+__pycache__/
+*.pyc
