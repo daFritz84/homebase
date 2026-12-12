@@ -219,10 +219,8 @@ metrics.sseifried.link {
 # Authelia OIDC client (generic_oauth, the beszel/jellyfin/stirling pattern):
 # login redirects to Authelia (SSO), the admin password stays break-glass.
 # grafana.sseifried.link: LAN/VPN-only (AdGuard split DNS) — NEVER add to the
-# tunnel allowlist. dash.sseifried.link: the PUBLIC hostname for the anonymous
-# public dashboards (user decision 2026-12-12) — same backend, the tunnel
-# allowlist path-scopes it to the public-dashboard routes (cloudflared/config.yml).
-grafana.sseifried.link, dash.sseifried.link {
+# tunnel allowlist. See dash.sseifried.link below for the public hostname.
+grafana.sseifried.link {
 	import tls
 	# lb_try_*: absorb the boot window (observed 2026-12-08 reboot: grafana
 	# needs ~2min to listen, DNS alias lags the pod start) — see the authelia
@@ -230,6 +228,30 @@ grafana.sseifried.link, dash.sseifried.link {
 	reverse_proxy grafana:3000 {
 		lb_try_duration 30s
 		lb_try_interval 1s
+	}
+}
+
+# dash.sseifried.link — the PUBLIC hostname for the anonymous public
+# dashboards (user decision 2026-12-12). PATH-RESTRICTED to mirror the
+# cloudflared tunnel allowlist: AdGuard rewrites *.sseifried.link to the LAN
+# IP, so LAN traffic reaches Caddy DIRECTLY and bypasses the tunnel — without
+# this, dash. on the LAN would serve the full admin UI (and its Authelia
+# login dead-ends at grafana., unreachable from the internet). Everything
+# outside the three anonymous routes 404s here too, so dash. behaves
+# identically on the LAN and the internet. Keep in sync with
+# cloudflared/config.yml (same prefixes, same anchored-regex discipline —
+# path_regexp is RE2 MatchString, unanchored).
+dash.sseifried.link {
+	import tls
+	@public path_regexp ^/(public-dashboards|public|api/public)/.*$
+	handle @public {
+		reverse_proxy grafana:3000 {
+			lb_try_duration 30s
+			lb_try_interval 1s
+		}
+	}
+	handle {
+		respond "not found" 404
 	}
 }
 
