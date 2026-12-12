@@ -1,0 +1,789 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Tili on jo määritetty",
+      "cannot_connect": "Yhteyden muodostaminen Daikin API:in epäonnistui.",
+      "invalid_auth": "Daikin API hylkäsi todennustunnuksen.",
+      "invalid_token": "Virheellinen tai vanhentunut tunnus; määritä integrointi uudelleen.",
+      "missing_configuration": "Komponenttia ei ole määritetty. Seuraa dokumentaatiota.",
+      "rate_limited": "Daikin API on tilapäisesti rajoittanut kyselyjä. Yritä myöhemmin uudelleen.",
+      "wrong_account": "Varmista, että määrität uudelleen saman tilin."
+    },
+    "create_entry": {
+      "default": "Todennettu onnistuneesti"
+    },
+    "step": {
+      "oauth_discovery": {
+        "description": "Home Assistant löysi Daikin-laitteen verkostasi. Jatka Daikin Onecta -integraation määrittämistä painamalla **Lähetä**."
+      },
+      "pick_implementation": {
+        "data": {
+          "implementation": "Sovelluksen tunnistetiedot"
+        },
+        "data_description": {
+          "implementation": "Tunnistetiedot, joita haluat käyttää todentamiseen."
+        },
+        "title": "Valitse todennusmenetelmä"
+      },
+      "reauth_confirm": {
+        "description": "Daikin Onecta -integraation on todennettava tilisi uudelleen",
+        "title": "Todennus vanhentui kohteella {name}"
+      }
+    }
+  },
+  "device": {
+    "account": {
+      "name": "Daikin Onecta -tili"
+    },
+    "climate_zone": {
+      "name": "{gateway}: Ilmastointivyöhyke"
+    },
+    "domestic_hot_water_flow_through": {
+      "name": "{gateway}: Käyttöveden läpivirtausyksikkö"
+    },
+    "domestic_hot_water_tank": {
+      "name": "{gateway}: Käyttövesivaraaja"
+    },
+    "indoor_hydro_unit": {
+      "name": "{gateway}: Hydro-sisäyksikkö"
+    },
+    "indoor_unit": {
+      "name": "{gateway}: Sisäyksikkö"
+    },
+    "management_point": {
+      "name": "{gateway}: Daikin-yksikkö"
+    },
+    "outdoor_unit": {
+      "name": "{gateway}: Ulkoyksikkö"
+    },
+    "user_interface": {
+      "name": "{gateway}: Käyttöliittymä"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "daylightsavingtimeenabled": {
+        "name": "Kesäaika käytössä"
+      },
+      "drykeepsetting": {
+        "name": "Kuivanapitoasetus"
+      },
+      "gateway_isinerrorstate": {
+        "name": "Onko yhdyskäytävä virhetilassa"
+      },
+      "iscoolheatmaster": {
+        "name": "Onko jäähdytys/lämmitys päätila"
+      },
+      "isfirmwareupdatesupported": {
+        "name": "Onko laiteohjelmiston päivitys tuettu"
+      },
+      "isholidaymodeactive": {
+        "name": "Onko lomatila aktiivinen"
+      },
+      "isincautionstate": {
+        "name": "Onko varovaisuustilassa"
+      },
+      "isinemergencystate": {
+        "name": "Onko hätätilassa"
+      },
+      "isinerrorstate": {
+        "name": "Onko virhetilassa"
+      },
+      "isininstallerstate": {
+        "name": "Onko asentajatilassa"
+      },
+      "isinmodeconflict": {
+        "name": "Onko konfliktitilassa"
+      },
+      "isinwarningstate": {
+        "name": "Onko varoitustilassa"
+      },
+      "islockfunctionenabled": {
+        "name": "Onko lukitustoiminto käytössä"
+      },
+      "ispowerfulmodeactive": {
+        "name": "Onko tehotila aktiivinen"
+      },
+      "ledenabled": {
+        "name": "LED käytössä"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Päivitä"
+      }
+    },
+    "climate": {
+      "leaving_water_offset": {
+        "name": "Lähtevä vesi",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "fixed": "Kiinteä",
+              "quiet": "Hiljainen"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "1": "Asento 1 (vasemmanpuoleisin)",
+              "2": "Asento 2",
+              "3": "Asento 3",
+              "4": "Asento 4",
+              "5": "Asento 5",
+              "6": "Asento 6",
+              "7": "Asento 7 (oikeanpuoleisin)",
+              "fixed": "Kiinteä",
+              "floorheatingairflow": "Lattialämmityksen ilmavirta",
+              "off": "Pysäytä",
+              "on": "Heiluritoiminto",
+              "windnice": "Mukavuusilmavirta"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "1": "Asento 1 (ylin)",
+              "2": "Asento 2",
+              "3": "Asento 3",
+              "4": "Asento 4",
+              "5": "Asento 5 (alin)",
+              "fixed": "Kiinteä",
+              "floorheatingairflow": "Lattialämmityksen ilmavirta",
+              "off": "Pysäytä",
+              "on": "Heiluritoiminto",
+              "windnice": "Mukavuusilmavirta"
+            }
+          }
+        }
+      },
+      "leaving_water_temperature": {
+        "name": "Lähtevän veden lämpötila",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "fixed": "Kiinteä",
+              "quiet": "Hiljainen"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "1": "Asento 1 (vasemmanpuoleisin)",
+              "2": "Asento 2",
+              "3": "Asento 3",
+              "4": "Asento 4",
+              "5": "Asento 5",
+              "6": "Asento 6",
+              "7": "Asento 7 (oikeanpuoleisin)",
+              "fixed": "Kiinteä",
+              "floorheatingairflow": "Lattialämmityksen ilmavirta",
+              "off": "Pysäytä",
+              "on": "Heiluritoiminto",
+              "windnice": "Mukavuusilmavirta"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "1": "Asento 1 (ylin)",
+              "2": "Asento 2",
+              "3": "Asento 3",
+              "4": "Asento 4",
+              "5": "Asento 5 (alin)",
+              "fixed": "Kiinteä",
+              "floorheatingairflow": "Lattialämmityksen ilmavirta",
+              "off": "Pysäytä",
+              "on": "Heiluritoiminto",
+              "windnice": "Mukavuusilmavirta"
+            }
+          }
+        }
+      },
+      "room_temperature": {
+        "name": "Huonelämpötila",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "fixed": "Kiinteä",
+              "quiet": "Hiljainen"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "1": "Asento 1 (vasemmanpuoleisin)",
+              "2": "Asento 2",
+              "3": "Asento 3",
+              "4": "Asento 4",
+              "5": "Asento 5",
+              "6": "Asento 6",
+              "7": "Asento 7 (oikeanpuoleisin)",
+              "fixed": "Kiinteä",
+              "floorheatingairflow": "Lattialämmityksen ilmavirta",
+              "off": "Pysäytä",
+              "on": "Heiluritoiminto",
+              "windnice": "Mukavuusilmavirta"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "1": "Asento 1 (ylin)",
+              "2": "Asento 2",
+              "3": "Asento 3",
+              "4": "Asento 4",
+              "5": "Asento 5 (alin)",
+              "fixed": "Kiinteä",
+              "floorheatingairflow": "Lattialämmityksen ilmavirta",
+              "off": "Pysäytä",
+              "on": "Heiluritoiminto",
+              "windnice": "Mukavuusilmavirta"
+            }
+          }
+        }
+      }
+    },
+    "fan": {
+      "air_purifier": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "anti_pollen": "Siitepölynesto",
+              "auto": "Automaattinen",
+              "auto_fan": "Automaattinen puhallin",
+              "circulator": "Kierrätys",
+              "econo": "Econo",
+              "moist": "Kostutus",
+              "off": "Pois"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "leaving_water_offset": {
+        "name": "Lähtevän veden poikkeama"
+      },
+      "leaving_water_temperature": {
+        "name": "Lähtevän veden tavoitelämpötila"
+      }
+    },
+    "select": {
+      "schedule": {
+        "name": "Aikataulu",
+        "state": {
+          "off": "Pois"
+        }
+      }
+    },
+    "sensor": {
+      "airpurificationmode": {
+        "name": "Ilmanpuhdistustila",
+        "state": {
+          "anti_pollen": "Siitepölynesto",
+          "auto": "Automaattinen",
+          "auto_fan": "Automaattinen puhallin",
+          "circulator": "Kierrätys",
+          "econo": "Econo",
+          "manual_fan": "Manuaalinen puhallin",
+          "moist": "Kostutus",
+          "off": "Pois"
+        }
+      },
+      "calculatedleavingwatertemperature": {
+        "name": "Laskettu lähtevän veden lämpötila"
+      },
+      "calculatedleavingwatertemperature_setpoint": {
+        "name": "Lähtevän veden laskettu tavoitelämpötila"
+      },
+      "controlmode": {
+        "name": "Ohjaustila",
+        "state": {
+          "external_room_temperature": "Ulkoinen huonelämpötila",
+          "leaving_water_temperature": "Lähtevän veden lämpötila",
+          "room_temperature": "Huonelämpötila"
+        }
+      },
+      "coolingdailyelectricalconsumption": {
+        "name": "Jäähdytyksen päivittäinen sähkönkulutus"
+      },
+      "coolingdailygasconsumption": {
+        "name": "Jäähdytyksen päivittäinen kaasunkulutus"
+      },
+      "coolingmonthlyelectricalconsumption": {
+        "name": "Jäähdytyksen kuukausittainen sähkönkulutus"
+      },
+      "coolingmonthlygasconsumption": {
+        "name": "Jäähdytyksen kuukausittainen kaasunkulutus"
+      },
+      "coolingmonthlythermaloutput": {
+        "name": "Jäähdytyksen kuukausittainen lämpöenergia"
+      },
+      "coolingweeklyelectricalconsumption": {
+        "name": "Jäähdytyksen viikoittainen sähkönkulutus"
+      },
+      "coolingweeklygasconsumption": {
+        "name": "Jäähdytyksen viikoittainen kaasunkulutus"
+      },
+      "coolingyearlyelectricalconsumption": {
+        "name": "Jäähdytyksen vuosittainen sähkönkulutus"
+      },
+      "coolingyearlygasconsumption": {
+        "name": "Jäähdytyksen vuosittainen kaasunkulutus"
+      },
+      "coolingyearlythermaloutput": {
+        "name": "Jäähdytyksen vuosittainen lämpöenergia"
+      },
+      "currentpowerconsumption": {
+        "name": "Nykyinen tehonkulutus"
+      },
+      "currentthermaloutput": {
+        "name": "Nykyinen lämpöteho"
+      },
+      "datetime": {
+        "name": "Päivämäärä/aika"
+      },
+      "deltad": {
+        "name": "DeltaD"
+      },
+      "errorcode": {
+        "name": "Virhekoodi"
+      },
+      "fanmotorrotationspeed": {
+        "name": "Puhaltimen moottorin pyörimisnopeus"
+      },
+      "gateway_errorcode": {
+        "name": "Yhdyskäytävän virhekoodi"
+      },
+      "heatexchangertemperature": {
+        "name": "Lämmönvaihtimen lämpötila"
+      },
+      "heatingdailyelectricalconsumption": {
+        "name": "Lämmityksen päivittäinen sähkönkulutus"
+      },
+      "heatingdailygasconsumption": {
+        "name": "Lämmityksen päivittäinen kaasunkulutus"
+      },
+      "heatingmonthlyelectricalconsumption": {
+        "name": "Lämmityksen kuukausittainen sähkönkulutus"
+      },
+      "heatingmonthlygasconsumption": {
+        "name": "Lämmityksen kuukausittainen kaasunkulutus"
+      },
+      "heatingmonthlythermaloutput": {
+        "name": "Lämmityksen kuukausittainen lämpöenergia"
+      },
+      "heatingweeklyelectricalconsumption": {
+        "name": "Lämmityksen viikoittainen sähkönkulutus"
+      },
+      "heatingweeklygasconsumption": {
+        "name": "Lämmityksen viikoittainen kaasunkulutus"
+      },
+      "heatingyearlyelectricalconsumption": {
+        "name": "Lämmityksen vuosittainen sähkönkulutus"
+      },
+      "heatingyearlygasconsumption": {
+        "name": "Lämmityksen vuosittainen kaasunkulutus"
+      },
+      "heatingyearlythermaloutput": {
+        "name": "Lämmityksen vuosittainen lämpöenergia"
+      },
+      "heatupmode": {
+        "name": "Lämmitystila",
+        "state": {
+          "reheat_only": "Vain uudelleenlämmitys",
+          "reheat_schedule": "Uudelleenlämmitys ja aikataulu",
+          "schedule_only": "Vain aikataulu",
+          "scheduled_reheat": "Ajastettu uudelleenlämmitys"
+        }
+      },
+      "holiday_end_date": {
+        "name": "Loman päättymispäivä"
+      },
+      "holiday_start_date": {
+        "name": "Loman alkamispäivä"
+      },
+      "ipaddress": {
+        "name": "IP-osoite"
+      },
+      "leavingwateroffset": {
+        "name": "Lähtevän veden poikkeama"
+      },
+      "leavingwatertemperature": {
+        "name": "Lähtevän veden lämpötila"
+      },
+      "operationmode": {
+        "name": "Käyttötila",
+        "state": {
+          "auto": "Automaattinen",
+          "cooling": "Jäähdytys",
+          "dry": "Kuivaus",
+          "fan_only": "Vain tuuletin",
+          "heating": "Lämmitys",
+          "heating_day": "Lämmitys (päivä)",
+          "heating_night": "Lämmitys (yö)",
+          "humidification": "Kostutus",
+          "off": "Pois",
+          "standby": "Valmiustila"
+        }
+      },
+      "outdoortemperature": {
+        "name": "Ulkolämpötila"
+      },
+      "pm10concentration": {
+        "name": "PM10-pitoisuus"
+      },
+      "pm1concentration": {
+        "name": "PM1-pitoisuus"
+      },
+      "pm25concentration": {
+        "name": "PM2.5-pitoisuus"
+      },
+      "ratelimitremainingday": {
+        "name": "Kyselyjä jäljellä tänään"
+      },
+      "ratelimitretryafter": {
+        "name": "Kyselyraja: yritä uudelleen"
+      },
+      "regioncode": {
+        "name": "Aluekoodi"
+      },
+      "roomhumidity": {
+        "name": "Huoneen kosteus"
+      },
+      "roomtemperature": {
+        "name": "Huonelämpötila"
+      },
+      "setpointmode": {
+        "name": "Asetuspisteen tila",
+        "state": {
+          "fixed": "Kiinteä",
+          "weather_dependent": "Säästä riippuvainen",
+          "weather_dependent_cooling_fixed_heating": "Säästä riippuvainen jäähdytys, kiinteä lämmitys",
+          "weather_dependent_heating_fixed_cooling": "Säästä riippuvainen lämmitys, kiinteä jäähdytys"
+        }
+      },
+      "sgtin": {
+        "name": "SGTIN"
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "suctiontemperature": {
+        "name": "Imulämpötila"
+      },
+      "tanktemperature": {
+        "name": "Säiliön lämpötila"
+      },
+      "timezone": {
+        "name": "Aikavyöhyke"
+      },
+      "wificonnectionssid": {
+        "name": "WiFi-yhteyden SSID"
+      },
+      "wificonnectionstrength": {
+        "name": "WiFi-yhteyden voimakkuus"
+      }
+    },
+    "switch": {
+      "economode": {
+        "name": "Econo-tila"
+      },
+      "onoffmode": {
+        "name": "Virta"
+      },
+      "powerfulmode": {
+        "name": "Tehotila"
+      },
+      "streamermode": {
+        "name": "Streamer-tila"
+      }
+    },
+    "update": {
+      "firmwareupdate": {
+        "name": "Laiteohjelmistopäivitys"
+      }
+    }
+  },
+  "exceptions": {
+    "air_purifier_mode_unavailable": {
+      "message": "Ilmanpuhdistimen tilan ohjaus ei ole käytettävissä laitteelle {device}"
+    },
+    "air_purifier_power_unavailable": {
+      "message": "Ilmanpuhdistimen virran ohjaus ei ole käytettävissä laitteelle {device}"
+    },
+    "air_purifier_preset_and_percentage": {
+      "message": "Valitse joko esiasetus tai tuuletinnopeus laitteelle {device}"
+    },
+    "air_purifier_set_mode_failed": {
+      "message": "Ilmanpuhdistustilan asettaminen epäonnistui laitteelle {device}"
+    },
+    "air_purifier_set_percentage_failed": {
+      "message": "Tuuletinnopeuden asettaminen epäonnistui laitteelle {device}"
+    },
+    "air_purifier_speed_unavailable": {
+      "message": "Ilmanpuhdistimen nopeuden ohjaus ei ole käytettävissä laitteelle {device}"
+    },
+    "air_purifier_turn_off_failed": {
+      "message": "Laitteen {device} sammuttaminen epäonnistui"
+    },
+    "air_purifier_turn_on_failed": {
+      "message": "Laitteen {device} käynnistäminen epäonnistui"
+    },
+    "api_error": {
+      "message": "Daikin API palautti HTTP-tilan {status}"
+    },
+    "authentication_failed": {
+      "message": "Daikin API -todennus epäonnistui"
+    },
+    "climate_hvac_mode_unavailable": {
+      "message": "Pyydetty HVAC-tila ei ole käytettävissä laitteelle {device}"
+    },
+    "climate_operation_mode_unavailable": {
+      "message": "Laitteen {device} lämpötilaa ei voi asettaa, koska sen käyttötila ei ole käytettävissä"
+    },
+    "climate_power_unavailable": {
+      "message": "Virran ohjaus ei ole käytettävissä laitteelle {device}"
+    },
+    "climate_temperature_unavailable": {
+      "message": "Lämpötilan ohjaus ei ole käytettävissä laitteelle {device}"
+    },
+    "connection_failed": {
+      "message": "Yhteyden muodostaminen Daikin API:in epäonnistui"
+    },
+    "fan_control_unavailable": {
+      "message": "Laitteen {device} tuuletintilaa ei voi asettaa, koska tuulettimen ohjaustiedot eivät ole käytettävissä"
+    },
+    "fan_mode_unavailable": {
+      "message": "Pyydetty tuuletintila ei ole käytettävissä laitteelle {device}"
+    },
+    "firmware_install_failed": {
+      "message": "Laiteohjelmiston asentaminen laitteeseen {device} epäonnistui"
+    },
+    "firmware_install_unavailable": {
+      "message": "Laiteohjelmiston asennus ei ole käytettävissä laitteelle {device}"
+    },
+    "holiday_mode_unavailable": {
+      "message": "Lomatila ei ole käytettävissä laitteelle {device}"
+    },
+    "holiday_period_invalid": {
+      "message": "Loman päättymispäivän on oltava sama tai myöhäisempi kuin alkamispäivä laitteelle {device}"
+    },
+    "invalid_response": {
+      "message": "Daikin API palautti virheellisen vastauksen"
+    },
+    "manual_refresh_deferred": {
+      "message": "Päivitystä on lykätty; yritä uudelleen {seconds} sekunnin kuluttua"
+    },
+    "operation_mode_changes_power": {
+      "message": "Laitteen {device} vaihtaminen tähän käyttötilaan kytkisi sen päälle tai pois. Käytä sen sijaan ilmastointientiteettiä"
+    },
+    "operation_mode_unavailable": {
+      "message": "Pyydetty käyttötila ei ole käytettävissä laitteelle {device}"
+    },
+    "preset_mode_unavailable": {
+      "message": "Pyydetty esiasetus ei ole käytettävissä laitteelle {device}"
+    },
+    "rate_limit_exceeded": {
+      "message": "Daikin API:n kyselyraja ylitetty"
+    },
+    "refresh_deferred": {
+      "message": "Päivitys viivästyy, kunnes Daikin API:a voidaan yrittää uudelleen"
+    },
+    "refresh_failed": {
+      "message": "Daikin-laitteiden päivittäminen epäonnistui"
+    },
+    "schedule_action_unsupported": {
+      "message": "Laitteen {device} aikataulut eivät voi asettaa kohdetta {action}"
+    },
+    "schedule_data_incomplete": {
+      "message": "Anna jokainen aikataulu kustakin muuttamastasi käyttötilasta laitteelle {device}"
+    },
+    "schedule_data_invalid": {
+      "message": "Aikataulutiedot ovat virheelliset laitteelle {device}"
+    },
+    "schedule_data_unavailable": {
+      "message": "Aikataulujen muokkaus ei ole käytettävissä laitteelle {device}"
+    },
+    "schedule_data_update_failed": {
+      "message": "Aikataulutietojen päivittäminen epäonnistui laitteelle {device}"
+    },
+    "schedule_select_failed": {
+      "message": "Aikataulun valitseminen epäonnistui laitteelle {device}"
+    },
+    "schedule_selection_unavailable": {
+      "message": "Laitteelle {device} ei voi valita aikataulua, koska aikataulutiedot eivät ole käytettävissä"
+    },
+    "set_fan_mode_failed": {
+      "message": "Tuuletintilan asettaminen epäonnistui laitteelle {device}"
+    },
+    "set_holiday_period_failed": {
+      "message": "Lomajakson asettaminen epäonnistui laitteelle {device}"
+    },
+    "set_hvac_mode_failed": {
+      "message": "HVAC-tilan asettaminen epäonnistui laitteelle {device}"
+    },
+    "set_operation_mode_failed": {
+      "message": "Käyttötilan asettaminen epäonnistui laitteelle {device}"
+    },
+    "set_preset_mode_failed": {
+      "message": "Esiasetuksen asettaminen epäonnistui laitteelle {device}"
+    },
+    "set_swing_mode_failed": {
+      "message": "Heilutustilan asettaminen epäonnistui laitteelle {device}"
+    },
+    "set_temperature_failed": {
+      "message": "Lämpötilan asettaminen epäonnistui laitteelle {device}"
+    },
+    "swing_control_unavailable": {
+      "message": "Heilutuksen ohjaus ei ole käytettävissä laitteelle {device}"
+    },
+    "switch_state_unavailable": {
+      "message": "Laitetta {device} ei voi muuttaa, koska sen nykyinen kytkimen tila ei ole käytettävissä"
+    },
+    "switch_turn_off_failed": {
+      "message": "Laitteen {device} sammuttaminen epäonnistui"
+    },
+    "switch_turn_on_failed": {
+      "message": "Laitteen {device} käynnistäminen epäonnistui"
+    },
+    "turn_off_failed": {
+      "message": "Laitteen {device} sammuttaminen epäonnistui"
+    },
+    "turn_on_failed": {
+      "message": "Laitteen {device} käynnistäminen epäonnistui"
+    },
+    "water_heater_off": {
+      "message": "Laitteen {device} lämpötilaa ei voi asettaa, kun se on pois päältä"
+    },
+    "water_heater_on_off_unavailable": {
+      "message": "Vedenlämmittimen päälle/pois-ohjaus ei ole käytettävissä laitteelle {device}"
+    },
+    "water_heater_operation_mode_unavailable": {
+      "message": "Pyydetty vedenlämmittimen käyttötila ei ole käytettävissä laitteelle {device}"
+    },
+    "water_heater_set_operation_mode_failed": {
+      "message": "Käyttötilan asettaminen epäonnistui laitteelle {device}"
+    },
+    "water_heater_set_temperature_failed": {
+      "message": "Lämpötilan asettaminen epäonnistui laitteelle {device}"
+    },
+    "water_heater_temperature_not_settable": {
+      "message": "Laitteen {device} lämpötilaa ei voi asettaa, koska se ei ole muokattavissa"
+    },
+    "water_heater_turn_off_failed": {
+      "message": "Laitteen {device} sammuttaminen epäonnistui"
+    },
+    "water_heater_turn_on_failed": {
+      "message": "Laitteen {device} käynnistäminen epäonnistui"
+    }
+  },
+  "issues": {
+    "climate_calculated_removed": {
+      "title": "{entity_id} poistettiin",
+      "description": "Versiossa 6 ei ole ilmastointientiteettiä lasketulle asetusarvolle, joten `{entity_id}` poistettiin. Laskettu lämpötila on nyt saman laitteen anturi. Tarkista sitä käyttävät automaatiot, skriptit ja kojelaudat."
+    },
+    "climate_calculated_removed_used": {
+      "title": "{entity_id} poistettiin",
+      "description": "Versiossa 6 ei ole ilmastointientiteettiä lasketulle asetusarvolle, joten `{entity_id}` poistettiin. Laskettu lämpötila on nyt saman laitteen anturi. Tarkista sitä käyttävät automaatiot, skriptit ja kojelaudat. Nämä automaatiot ja skriptit käyttävät sitä:\n\n{items}"
+    },
+    "climate_entity_removed": {
+      "title": "{entity_id} poistettiin",
+      "description": "Versiossa 6 on yksi ilmastointientiteetti vyöhykettä kohden, joten erillinen ilmastointientiteetti `{entity_id}` poistettiin. HVAC-tila ja päälle/pois ovat vyöhykkeen ilmastointientiteetissä. Ota kyseinen entiteetti käyttöön, jos se on poistettu käytöstä. Tarkista kohdetta `{entity_id}` käyttävät automaatiot, skriptit ja kojelaudat."
+    },
+    "climate_entity_removed_used": {
+      "title": "{entity_id} poistettiin",
+      "description": "Versiossa 6 on yksi ilmastointientiteetti vyöhykettä kohden, joten erillinen ilmastointientiteetti `{entity_id}` poistettiin. HVAC-tila ja päälle/pois ovat vyöhykkeen ilmastointientiteetissä. Ota kyseinen entiteetti käyttöön, jos se on poistettu käytöstä. Tarkista kohdetta `{entity_id}` käyttävät automaatiot, skriptit ja kojelaudat. Nämä automaatiot ja skriptit käyttävät sitä:\n\n{items}"
+    },
+    "climate_target_removed": {
+      "title": "{entity_id} poistettiin",
+      "description": "Versiossa 6 on yksi ilmastointientiteetti vyöhykettä kohden, joten erillinen ilmastointientiteetti `{entity_id}` poistettiin. Sen asettama lämpötila on nyt saman laitteen numeroentiteetti; muuta sitä palvelulla `number.set_value`. HVAC-tila ja päälle/pois ovat vyöhykkeen ilmastointientiteetissä. Ota kyseinen entiteetti käyttöön, jos se on poistettu käytöstä. Tarkista kohdetta `{entity_id}` käyttävät automaatiot, skriptit ja kojelaudat."
+    },
+    "climate_target_removed_used": {
+      "title": "{entity_id} poistettiin",
+      "description": "Versiossa 6 on yksi ilmastointientiteetti vyöhykettä kohden, joten erillinen ilmastointientiteetti `{entity_id}` poistettiin. Sen asettama lämpötila on nyt saman laitteen numeroentiteetti; muuta sitä palvelulla `number.set_value`. HVAC-tila ja päälle/pois ovat vyöhykkeen ilmastointientiteetissä. Ota kyseinen entiteetti käyttöön, jos se on poistettu käytöstä. Tarkista kohdetta `{entity_id}` käyttävät automaatiot, skriptit ja kojelaudat. Nämä automaatiot ja skriptit käyttävät sitä:\n\n{items}"
+    },
+    "entity_removed_used": {
+      "title": "{entity_id} poistettiin",
+      "description": "Versio 6 poisti entiteetin `{entity_id}`: saman laitteen toinen entiteetti tarjoaa sen nyt, tai sitä ei enää tueta. Tarkista sitä käyttävät automaatiot, skriptit ja kojelaudat. Nämä automaatiot ja skriptit käyttävät sitä:\n\n{items}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "high_scan_interval": "Aktiivisen ajanjakson päivitysväli (minuuttia)",
+          "high_scan_start": "Aktiivisen ajanjakson aloitusaika",
+          "homekit_fan_mode_aliases": "Näytä HomeKit-yhteensopivat tuuletinnopeuden aliakset",
+          "low_scan_interval": "Hiljaisen ajanjakson päivitysväli (minuuttia)",
+          "low_scan_start": "Hiljaisen ajanjakson aloitusaika",
+          "scan_ignore": "Sekuntien määrä, jonka ajan tietojen päivitys ohitetaan komennon jälkeen"
+        },
+        "description": "Määritä Daikin Onecta Cloud -kysely",
+        "title": "Daikin Onecta"
+      }
+    }
+  },
+  "selector": {
+    "operation_mode": {
+      "options": {
+        "auto": "Automaattinen",
+        "cooling": "Jäähdytys",
+        "dry": "Kuivaus",
+        "fan_only": "Vain tuuletin",
+        "heating": "Lämmitys",
+        "heating_day": "Lämmitys (päivä)",
+        "heating_night": "Lämmitys (yö)",
+        "humidification": "Kostutus"
+      }
+    }
+  },
+  "services": {
+    "get_schedule_data": {
+      "description": "Palauttaa Daikinin raa'at aikataulumääritykset ryhmiteltyinä entiteetin ja käyttötilan mukaan ilmastointivyöhykkeille, käyttövesivaraajille ja ilmanpuhdistimille.",
+      "name": "Hae aikataulutiedot"
+    },
+    "set_holiday_period": {
+      "description": "Ottaa lomatilan käyttöön ilmastointivyöhykkeelle mukautetulla päivämäärävälillä.",
+      "fields": {
+        "end_date": {
+          "description": "Lomajakson viimeinen päivä.",
+          "name": "Päättymispäivä"
+        },
+        "start_date": {
+          "description": "Lomajakson ensimmäinen päivä.",
+          "name": "Alkamispäivä"
+        }
+      },
+      "name": "Aseta lomajakso"
+    },
+    "set_operation_mode": {
+      "description": "Asettaa ilmastointivyöhykkeen käyttötilan kytkemättä sitä päälle tai pois.",
+      "fields": {
+        "operation_mode": {
+          "description": "Asetettava käyttötila. Laitteen on tuettava sitä.",
+          "name": "Käyttötila"
+        }
+      },
+      "name": "Aseta käyttötila"
+    },
+    "set_schedule_data": {
+      "description": "Korvaa kunkin käyttötilan kaikki aikataulut muokatuilla raakamäärityksillä, jotka Hae aikataulutiedot -toiminto palautti.",
+      "fields": {
+        "schedules": {
+          "description": "Kuvaus käyttötilasta aikataulutunnisteisiin ja täydellisiin aikataulumäärityksiin.",
+          "name": "Aikataulut"
+        }
+      },
+      "name": "Aseta aikataulutiedot"
+    }
+  },
+  "system_health": {
+    "info": {
+      "api_status": "API-palvelin",
+      "max_day": "Enimmäismäärä päivässä",
+      "max_minute": "Enimmäismäärä minuutissa",
+      "oauth2_status": "OAuth2-palvelin",
+      "oauth2_token_valid": "OAuth2-tunnus voimassa",
+      "ratelimit_reset": "Kyselyrajan nollaus",
+      "remaining_day": "Jäljellä päivässä",
+      "remaining_minute": "Jäljellä minuutissa",
+      "retry_after": "Yritä uudelleen jälkeen"
+    }
+  }
+}

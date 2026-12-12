@@ -1,0 +1,789 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Обліковий запис уже налаштовано",
+      "cannot_connect": "Не вдається підключитися до Daikin API.",
+      "invalid_auth": "Daikin API відхилив токен автентифікації.",
+      "invalid_token": "Недійсний або прострочений токен; будь ласка, переналаштуйте інтеграцію.",
+      "missing_configuration": "Не вдалося завершити налаштування. Будь ласка, ознайомтеся з інструкціями.",
+      "rate_limited": "Для Daikin API тимчасово досягнуто ліміту запитів. Спробуйте пізніше.",
+      "wrong_account": "Переконайтеся, що ви переналаштовуєте той самий обліковий запис."
+    },
+    "create_entry": {
+      "default": "Автентифікацію успішно завершено."
+    },
+    "step": {
+      "oauth_discovery": {
+        "description": "Home Assistant виявив пристрій Daikin у вашій мережі. Натисніть **Надіслати**, щоб продовжити налаштування Daikin Onecta."
+      },
+      "pick_implementation": {
+        "data": {
+          "implementation": "Облікові дані застосунку"
+        },
+        "data_description": {
+          "implementation": "Облікові дані, які ви хочете використовувати для автентифікації."
+        },
+        "title": "Виберіть спосіб аутентифікації"
+      },
+      "reauth_confirm": {
+        "description": "Інтеграції Daikin Onecta потрібно повторно автентифікувати ваш обліковий запис",
+        "title": "Закінчився термін дії автентифікації для {name}"
+      }
+    }
+  },
+  "device": {
+    "account": {
+      "name": "Обліковий запис Daikin Onecta"
+    },
+    "climate_zone": {
+      "name": "{gateway}: Кліматична зона"
+    },
+    "domestic_hot_water_flow_through": {
+      "name": "{gateway}: Проточний блок гарячого водопостачання"
+    },
+    "domestic_hot_water_tank": {
+      "name": "{gateway}: Бак гарячого водопостачання"
+    },
+    "indoor_hydro_unit": {
+      "name": "{gateway}: Внутрішній гідроблок"
+    },
+    "indoor_unit": {
+      "name": "{gateway}: Внутрішній блок"
+    },
+    "management_point": {
+      "name": "{gateway}: Блок Daikin"
+    },
+    "outdoor_unit": {
+      "name": "{gateway}: Зовнішній блок"
+    },
+    "user_interface": {
+      "name": "{gateway}: Інтерфейс користувача"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "daylightsavingtimeenabled": {
+        "name": "Літній час увімкнено"
+      },
+      "drykeepsetting": {
+        "name": "Налаштування підтримання сухості"
+      },
+      "gateway_isinerrorstate": {
+        "name": "Шлюз у стані помилки"
+      },
+      "iscoolheatmaster": {
+        "name": "Майстер охолодження/нагрівання"
+      },
+      "isfirmwareupdatesupported": {
+        "name": "Підтримується оновлення прошивки"
+      },
+      "isholidaymodeactive": {
+        "name": "Режим відпустки активний"
+      },
+      "isincautionstate": {
+        "name": "У стані застереження"
+      },
+      "isinemergencystate": {
+        "name": "В аварійному стані"
+      },
+      "isinerrorstate": {
+        "name": "У стані помилки"
+      },
+      "isininstallerstate": {
+        "name": "У стані інсталятора"
+      },
+      "isinmodeconflict": {
+        "name": "Конфлікт режимів"
+      },
+      "isinwarningstate": {
+        "name": "У стані попередження"
+      },
+      "islockfunctionenabled": {
+        "name": "Функція блокування ввімкнена"
+      },
+      "ispowerfulmodeactive": {
+        "name": "Потужний режим активний"
+      },
+      "ledenabled": {
+        "name": "LED увімкнено"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Оновити"
+      }
+    },
+    "climate": {
+      "leaving_water_offset": {
+        "name": "Вода на виході",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "fixed": "Фіксований",
+              "quiet": "Тихий"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "1": "Положення 1 (крайнє ліве)",
+              "2": "Положення 2",
+              "3": "Положення 3",
+              "4": "Положення 4",
+              "5": "Положення 5",
+              "6": "Положення 6",
+              "7": "Положення 7 (крайнє праве)",
+              "fixed": "Фіксоване положення",
+              "floorheatingairflow": "Потік повітря для підлогового опалення",
+              "off": "Стоп",
+              "on": "Гойдання",
+              "windnice": "Комфортний потік повітря"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "1": "Положення 1 (найвище)",
+              "2": "Положення 2",
+              "3": "Положення 3",
+              "4": "Положення 4",
+              "5": "Положення 5",
+              "fixed": "Фіксоване положення",
+              "floorheatingairflow": "Потік повітря для підлогового опалення",
+              "off": "Стоп",
+              "on": "Гойдання",
+              "windnice": "Комфортний потік повітря"
+            }
+          }
+        }
+      },
+      "leaving_water_temperature": {
+        "name": "Температура води на виході",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "fixed": "Фіксований",
+              "quiet": "Тихий"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "1": "Положення 1 (крайнє ліве)",
+              "2": "Положення 2",
+              "3": "Положення 3",
+              "4": "Положення 4",
+              "5": "Положення 5",
+              "6": "Положення 6",
+              "7": "Положення 7 (крайнє праве)",
+              "fixed": "Фіксоване положення",
+              "floorheatingairflow": "Потік повітря для підлогового опалення",
+              "off": "Стоп",
+              "on": "Гойдання",
+              "windnice": "Комфортний потік повітря"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "1": "Положення 1 (найвище)",
+              "2": "Положення 2",
+              "3": "Положення 3",
+              "4": "Положення 4",
+              "5": "Положення 5",
+              "fixed": "Фіксоване положення",
+              "floorheatingairflow": "Потік повітря для підлогового опалення",
+              "off": "Стоп",
+              "on": "Гойдання",
+              "windnice": "Комфортний потік повітря"
+            }
+          }
+        }
+      },
+      "room_temperature": {
+        "name": "Температура в приміщенні",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "fixed": "Фіксований",
+              "quiet": "Тихий"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "1": "Положення 1 (крайнє ліве)",
+              "2": "Положення 2",
+              "3": "Положення 3",
+              "4": "Положення 4",
+              "5": "Положення 5",
+              "6": "Положення 6",
+              "7": "Положення 7 (крайнє праве)",
+              "fixed": "Фіксоване положення",
+              "floorheatingairflow": "Потік повітря для підлогового опалення",
+              "off": "Стоп",
+              "on": "Гойдання",
+              "windnice": "Комфортний потік повітря"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "1": "Положення 1 (найвище)",
+              "2": "Положення 2",
+              "3": "Положення 3",
+              "4": "Положення 4",
+              "5": "Положення 5",
+              "fixed": "Фіксоване положення",
+              "floorheatingairflow": "Потік повітря для підлогового опалення",
+              "off": "Стоп",
+              "on": "Гойдання",
+              "windnice": "Комфортний потік повітря"
+            }
+          }
+        }
+      }
+    },
+    "fan": {
+      "air_purifier": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "anti_pollen": "Проти пилку",
+              "auto": "Авто",
+              "auto_fan": "Автоматичний вентилятор",
+              "circulator": "Циркуляція",
+              "econo": "Економний",
+              "moist": "Вологий",
+              "off": "Вимкнено"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "leaving_water_offset": {
+        "name": "Зсув температури води на виході"
+      },
+      "leaving_water_temperature": {
+        "name": "Цільова температура води на виході"
+      }
+    },
+    "select": {
+      "schedule": {
+        "name": "Розклад",
+        "state": {
+          "off": "Вимкнено"
+        }
+      }
+    },
+    "sensor": {
+      "airpurificationmode": {
+        "name": "Режим очищення повітря",
+        "state": {
+          "anti_pollen": "Проти пилку",
+          "auto": "Авто",
+          "auto_fan": "Автоматичний вентилятор",
+          "circulator": "Циркуляція",
+          "econo": "Економний",
+          "manual_fan": "Ручний вентилятор",
+          "moist": "Вологий",
+          "off": "Вимкнено"
+        }
+      },
+      "calculatedleavingwatertemperature": {
+        "name": "Розрахункова температура води на виході"
+      },
+      "calculatedleavingwatertemperature_setpoint": {
+        "name": "Розрахункова цільова температура води на виході"
+      },
+      "controlmode": {
+        "name": "Режим керування",
+        "state": {
+          "external_room_temperature": "Температура в приміщенні (зовнішній датчик)",
+          "leaving_water_temperature": "Температура води на виході",
+          "room_temperature": "Температура в приміщенні"
+        }
+      },
+      "coolingdailyelectricalconsumption": {
+        "name": "Добове споживання електроенергії на охолодження"
+      },
+      "coolingdailygasconsumption": {
+        "name": "Добове споживання газу на охолодження"
+      },
+      "coolingmonthlyelectricalconsumption": {
+        "name": "Місячне споживання електроенергії на охолодження"
+      },
+      "coolingmonthlygasconsumption": {
+        "name": "Місячне споживання газу на охолодження"
+      },
+      "coolingmonthlythermaloutput": {
+        "name": "Місячна теплова енергія на охолодження"
+      },
+      "coolingweeklyelectricalconsumption": {
+        "name": "Тижневе споживання електроенергії на охолодження"
+      },
+      "coolingweeklygasconsumption": {
+        "name": "Тижневе споживання газу на охолодження"
+      },
+      "coolingyearlyelectricalconsumption": {
+        "name": "Річне споживання електроенергії на охолодження"
+      },
+      "coolingyearlygasconsumption": {
+        "name": "Річне споживання газу на охолодження"
+      },
+      "coolingyearlythermaloutput": {
+        "name": "Річна теплова енергія на охолодження"
+      },
+      "currentpowerconsumption": {
+        "name": "Поточне споживання потужності"
+      },
+      "currentthermaloutput": {
+        "name": "Поточна теплова потужність"
+      },
+      "datetime": {
+        "name": "Дата/час"
+      },
+      "deltad": {
+        "name": "DeltaD"
+      },
+      "errorcode": {
+        "name": "Код помилки"
+      },
+      "fanmotorrotationspeed": {
+        "name": "Швидкість обертання двигуна вентилятора"
+      },
+      "gateway_errorcode": {
+        "name": "Код помилки шлюзу"
+      },
+      "heatexchangertemperature": {
+        "name": "Температура теплообмінника"
+      },
+      "heatingdailyelectricalconsumption": {
+        "name": "Добове споживання електроенергії на опалення"
+      },
+      "heatingdailygasconsumption": {
+        "name": "Добове споживання газу на опалення"
+      },
+      "heatingmonthlyelectricalconsumption": {
+        "name": "Місячне споживання електроенергії на опалення"
+      },
+      "heatingmonthlygasconsumption": {
+        "name": "Місячне споживання газу на опалення"
+      },
+      "heatingmonthlythermaloutput": {
+        "name": "Місячна теплова енергія на опалення"
+      },
+      "heatingweeklyelectricalconsumption": {
+        "name": "Тижневе споживання електроенергії на опалення"
+      },
+      "heatingweeklygasconsumption": {
+        "name": "Тижневе споживання газу на опалення"
+      },
+      "heatingyearlyelectricalconsumption": {
+        "name": "Річне споживання електроенергії на опалення"
+      },
+      "heatingyearlygasconsumption": {
+        "name": "Річне споживання газу на опалення"
+      },
+      "heatingyearlythermaloutput": {
+        "name": "Річна теплова енергія на опалення"
+      },
+      "heatupmode": {
+        "name": "Режим нагрівання",
+        "state": {
+          "reheat_only": "Лише догрівання",
+          "reheat_schedule": "Розклад догрівання",
+          "schedule_only": "Лише розклад",
+          "scheduled_reheat": "Догрівання за розкладом"
+        }
+      },
+      "holiday_end_date": {
+        "name": "Дата завершення відпустки"
+      },
+      "holiday_start_date": {
+        "name": "Дата початку відпустки"
+      },
+      "ipaddress": {
+        "name": "IP-адреса"
+      },
+      "leavingwateroffset": {
+        "name": "Зсув температури води на виході"
+      },
+      "leavingwatertemperature": {
+        "name": "Температура води на виході"
+      },
+      "operationmode": {
+        "name": "Режим роботи",
+        "state": {
+          "auto": "Авто",
+          "cooling": "Охолодження",
+          "dry": "Осушення",
+          "fan_only": "Тільки вентилятор",
+          "heating": "Обігрів",
+          "heating_day": "Денний обігрів",
+          "heating_night": "Нічний обігрів",
+          "humidification": "Зволоження",
+          "off": "Вимкнено",
+          "standby": "Режим очікування"
+        }
+      },
+      "outdoortemperature": {
+        "name": "Зовнішня температура"
+      },
+      "pm10concentration": {
+        "name": "Концентрація PM10"
+      },
+      "pm1concentration": {
+        "name": "Концентрація PM1"
+      },
+      "pm25concentration": {
+        "name": "Концентрація PM2.5"
+      },
+      "ratelimitremainingday": {
+        "name": "Залишок добового ліміту запитів"
+      },
+      "ratelimitretryafter": {
+        "name": "Повтор після ліміту запитів"
+      },
+      "regioncode": {
+        "name": "Код регіону"
+      },
+      "roomhumidity": {
+        "name": "Вологість у приміщенні"
+      },
+      "roomtemperature": {
+        "name": "Температура в приміщенні"
+      },
+      "setpointmode": {
+        "name": "Режим уставки",
+        "state": {
+          "fixed": "Фіксований",
+          "weather_dependent": "Залежно від погоди",
+          "weather_dependent_cooling_fixed_heating": "Охолодження залежно від погоди, фіксований обігрів",
+          "weather_dependent_heating_fixed_cooling": "Обігрів залежно від погоди, фіксоване охолодження"
+        }
+      },
+      "sgtin": {
+        "name": "SGTIN"
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "suctiontemperature": {
+        "name": "Температура всмоктування"
+      },
+      "tanktemperature": {
+        "name": "Температура бака"
+      },
+      "timezone": {
+        "name": "Часовий пояс"
+      },
+      "wificonnectionssid": {
+        "name": "SSID Wi-Fi-з’єднання"
+      },
+      "wificonnectionstrength": {
+        "name": "Сила Wi-Fi-сигналу"
+      }
+    },
+    "switch": {
+      "economode": {
+        "name": "Економний режим"
+      },
+      "onoffmode": {
+        "name": "Живлення"
+      },
+      "powerfulmode": {
+        "name": "Потужний режим"
+      },
+      "streamermode": {
+        "name": "Режим стримера"
+      }
+    },
+    "update": {
+      "firmwareupdate": {
+        "name": "Оновлення прошивки"
+      }
+    }
+  },
+  "exceptions": {
+    "air_purifier_mode_unavailable": {
+      "message": "Керування режимом очищувача повітря недоступне для {device}"
+    },
+    "air_purifier_power_unavailable": {
+      "message": "Керування живленням очищувача повітря недоступне для {device}"
+    },
+    "air_purifier_preset_and_percentage": {
+      "message": "Виберіть або попереднє налаштування, або швидкість вентилятора для {device}"
+    },
+    "air_purifier_set_mode_failed": {
+      "message": "Не вдалося встановити режим очищення повітря для {device}"
+    },
+    "air_purifier_set_percentage_failed": {
+      "message": "Не вдалося встановити швидкість вентилятора для {device}"
+    },
+    "air_purifier_speed_unavailable": {
+      "message": "Керування швидкістю очищувача повітря недоступне для {device}"
+    },
+    "air_purifier_turn_off_failed": {
+      "message": "Не вдалося вимкнути {device}"
+    },
+    "air_purifier_turn_on_failed": {
+      "message": "Не вдалося увімкнути {device}"
+    },
+    "api_error": {
+      "message": "Daikin API повернув HTTP {status}"
+    },
+    "authentication_failed": {
+      "message": "Помилка автентифікації в Daikin API"
+    },
+    "climate_hvac_mode_unavailable": {
+      "message": "Запитаний режим HVAC недоступний для {device}"
+    },
+    "climate_operation_mode_unavailable": {
+      "message": "Неможливо встановити температуру для {device}, оскільки його режим роботи недоступний"
+    },
+    "climate_power_unavailable": {
+      "message": "Керування живленням недоступне для {device}"
+    },
+    "climate_temperature_unavailable": {
+      "message": "Керування температурою недоступне для {device}"
+    },
+    "connection_failed": {
+      "message": "Не вдається підключитися до Daikin API"
+    },
+    "fan_control_unavailable": {
+      "message": "Неможливо встановити режим вентилятора для {device}, оскільки дані керування вентилятором недоступні"
+    },
+    "fan_mode_unavailable": {
+      "message": "Запитаний режим вентилятора недоступний для {device}"
+    },
+    "firmware_install_failed": {
+      "message": "Не вдалося встановити прошивку на {device}"
+    },
+    "firmware_install_unavailable": {
+      "message": "Встановлення прошивки недоступне для {device}"
+    },
+    "holiday_mode_unavailable": {
+      "message": "Режим відпустки недоступний для {device}"
+    },
+    "holiday_period_invalid": {
+      "message": "Дата завершення відпустки для {device} має бути не раніше дати початку"
+    },
+    "invalid_response": {
+      "message": "Daikin API повернув недійсну відповідь"
+    },
+    "manual_refresh_deferred": {
+      "message": "Оновлення відкладено; повторіть через {seconds} с"
+    },
+    "operation_mode_changes_power": {
+      "message": "Перемикання {device} у цей режим роботи увімкнуло б або вимкнуло його. Використовуйте натомість кліматичну сутність"
+    },
+    "operation_mode_unavailable": {
+      "message": "Запитаний режим роботи недоступний для {device}"
+    },
+    "preset_mode_unavailable": {
+      "message": "Запитаний попередньо встановлений режим недоступний для {device}"
+    },
+    "rate_limit_exceeded": {
+      "message": "Перевищено ліміт запитів Daikin API"
+    },
+    "refresh_deferred": {
+      "message": "Оновлення відкладено в очікуванні повторного звернення до Daikin API"
+    },
+    "refresh_failed": {
+      "message": "Не вдалося оновити пристрої Daikin"
+    },
+    "schedule_action_unsupported": {
+      "message": "Розклади {device} не можуть задавати {action}"
+    },
+    "schedule_data_incomplete": {
+      "message": "Передайте кожен розклад кожного режиму роботи, який ви змінюєте, для {device}"
+    },
+    "schedule_data_invalid": {
+      "message": "Дані розкладу недійсні для {device}"
+    },
+    "schedule_data_unavailable": {
+      "message": "Редагування розкладу недоступне для {device}"
+    },
+    "schedule_data_update_failed": {
+      "message": "Не вдалося оновити дані розкладу для {device}"
+    },
+    "schedule_select_failed": {
+      "message": "Не вдалося вибрати розклад для {device}"
+    },
+    "schedule_selection_unavailable": {
+      "message": "Неможливо вибрати розклад для {device}, оскільки дані розкладу недоступні"
+    },
+    "set_fan_mode_failed": {
+      "message": "Не вдалося встановити режим вентилятора для {device}"
+    },
+    "set_holiday_period_failed": {
+      "message": "Не вдалося встановити період відпустки для {device}"
+    },
+    "set_hvac_mode_failed": {
+      "message": "Не вдалося встановити режим HVAC для {device}"
+    },
+    "set_operation_mode_failed": {
+      "message": "Не вдалося встановити режим роботи для {device}"
+    },
+    "set_preset_mode_failed": {
+      "message": "Не вдалося встановити попередньо встановлений режим для {device}"
+    },
+    "set_swing_mode_failed": {
+      "message": "Не вдалося встановити режим гойдання для {device}"
+    },
+    "set_temperature_failed": {
+      "message": "Не вдалося встановити температуру для {device}"
+    },
+    "swing_control_unavailable": {
+      "message": "Керування гойданням недоступне для {device}"
+    },
+    "switch_state_unavailable": {
+      "message": "Неможливо змінити {device}, оскільки поточний стан перемикача недоступний"
+    },
+    "switch_turn_off_failed": {
+      "message": "Не вдалося вимкнути {device}"
+    },
+    "switch_turn_on_failed": {
+      "message": "Не вдалося увімкнути {device}"
+    },
+    "turn_off_failed": {
+      "message": "Не вдалося вимкнути {device}"
+    },
+    "turn_on_failed": {
+      "message": "Не вдалося увімкнути {device}"
+    },
+    "water_heater_off": {
+      "message": "Неможливо встановити температуру для {device}, поки його вимкнено"
+    },
+    "water_heater_on_off_unavailable": {
+      "message": "Керування увімкненням/вимкненням водонагрівача недоступне для {device}"
+    },
+    "water_heater_operation_mode_unavailable": {
+      "message": "Запитаний режим роботи водонагрівача недоступний для {device}"
+    },
+    "water_heater_set_operation_mode_failed": {
+      "message": "Не вдалося встановити режим роботи для {device}"
+    },
+    "water_heater_set_temperature_failed": {
+      "message": "Не вдалося встановити температуру для {device}"
+    },
+    "water_heater_temperature_not_settable": {
+      "message": "Неможливо встановити температуру для {device}, оскільки вона недоступна для запису"
+    },
+    "water_heater_turn_off_failed": {
+      "message": "Не вдалося вимкнути {device}"
+    },
+    "water_heater_turn_on_failed": {
+      "message": "Не вдалося увімкнути {device}"
+    }
+  },
+  "issues": {
+    "climate_calculated_removed": {
+      "title": "{entity_id} видалено",
+      "description": "Версія 6 не має кліматичної сутності для розрахункової уставки, тому `{entity_id}` видалено. Розрахункова температура тепер є сенсором того самого пристрою. Перевірте автоматизації, скрипти та панелі, які її використовують."
+    },
+    "climate_calculated_removed_used": {
+      "title": "{entity_id} видалено",
+      "description": "Версія 6 не має кліматичної сутності для розрахункової уставки, тому `{entity_id}` видалено. Розрахункова температура тепер є сенсором того самого пристрою. Перевірте автоматизації, скрипти та панелі, які її використовують. Ці автоматизації та скрипти її використовують:\n\n{items}"
+    },
+    "climate_entity_removed": {
+      "title": "{entity_id} видалено",
+      "description": "Версія 6 має одну кліматичну сутність на зону, тому окрему кліматичну сутність `{entity_id}` видалено. Режим HVAC та увімкнення/вимкнення доступні в кліматичній сутності зони. Увімкніть цю сутність, якщо її вимкнено. Перевірте автоматизації, скрипти та панелі, які використовують `{entity_id}`."
+    },
+    "climate_entity_removed_used": {
+      "title": "{entity_id} видалено",
+      "description": "Версія 6 має одну кліматичну сутність на зону, тому окрему кліматичну сутність `{entity_id}` видалено. Режим HVAC та увімкнення/вимкнення доступні в кліматичній сутності зони. Увімкніть цю сутність, якщо її вимкнено. Перевірте автоматизації, скрипти та панелі, які використовують `{entity_id}`. Ці автоматизації та скрипти її використовують:\n\n{items}"
+    },
+    "climate_target_removed": {
+      "title": "{entity_id} видалено",
+      "description": "Версія 6 має одну кліматичну сутність на зону, тому окрему кліматичну сутність `{entity_id}` видалено. Температура, яку вона встановлювала, тепер є числовою сутністю того самого пристрою; змінюйте її через `number.set_value`. Режим HVAC та увімкнення/вимкнення доступні в кліматичній сутності зони. Увімкніть цю сутність, якщо її вимкнено. Перевірте автоматизації, скрипти та панелі, які використовують `{entity_id}`."
+    },
+    "climate_target_removed_used": {
+      "title": "{entity_id} видалено",
+      "description": "Версія 6 має одну кліматичну сутність на зону, тому окрему кліматичну сутність `{entity_id}` видалено. Температура, яку вона встановлювала, тепер є числовою сутністю того самого пристрою; змінюйте її через `number.set_value`. Режим HVAC та увімкнення/вимкнення доступні в кліматичній сутності зони. Увімкніть цю сутність, якщо її вимкнено. Перевірте автоматизації, скрипти та панелі, які використовують `{entity_id}`. Ці автоматизації та скрипти її використовують:\n\n{items}"
+    },
+    "entity_removed_used": {
+      "title": "{entity_id} видалено",
+      "description": "Версія 6 видалила `{entity_id}`: тепер це надає інша сутність того самого пристрою, або це більше не підтримується. Перевірте автоматизації, скрипти та панелі, які її використовують. Ці автоматизації та скрипти її використовують:\n\n{items}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "high_scan_interval": "Інтервал оновлення в період високої частоти (хвилини)",
+          "high_scan_start": "Час початку періоду високої частоти",
+          "homekit_fan_mode_aliases": "Показувати сумісні з HomeKit псевдоніми швидкостей вентилятора",
+          "low_scan_interval": "Інтервал оновлення в період низької частоти (хвилини)",
+          "low_scan_start": "Час початку періоду низької частоти",
+          "scan_ignore": "Кількість секунд, протягом яких оновлення даних ігнорується після команди"
+        },
+        "description": "Налаштування опитування Daikin Onecta Cloud",
+        "title": "Daikin Onecta"
+      }
+    }
+  },
+  "selector": {
+    "operation_mode": {
+      "options": {
+        "auto": "Авто",
+        "cooling": "Охолодження",
+        "dry": "Осушення",
+        "fan_only": "Тільки вентилятор",
+        "heating": "Обігрів",
+        "heating_day": "Денний обігрів",
+        "heating_night": "Нічний обігрів",
+        "humidification": "Зволоження"
+      }
+    }
+  },
+  "services": {
+    "get_schedule_data": {
+      "description": "Повертає необроблені визначення розкладів Daikin, згруповані за сутністю та режимом роботи, для кліматичних зон, баків гарячої побутової води та очищувачів повітря.",
+      "name": "Отримати дані розкладу"
+    },
+    "set_holiday_period": {
+      "description": "Вмикає режим відпустки для кліматичної зони з власним діапазоном дат.",
+      "fields": {
+        "end_date": {
+          "description": "Останній день періоду відпустки.",
+          "name": "Дата завершення"
+        },
+        "start_date": {
+          "description": "Перший день періоду відпустки.",
+          "name": "Дата початку"
+        }
+      },
+      "name": "Встановити період відпустки"
+    },
+    "set_operation_mode": {
+      "description": "Встановлює режим роботи кліматичної зони, не вмикаючи і не вимикаючи її.",
+      "fields": {
+        "operation_mode": {
+          "description": "Режим роботи, який потрібно встановити. Пристрій має його підтримувати.",
+          "name": "Режим роботи"
+        }
+      },
+      "name": "Встановити режим роботи"
+    },
+    "set_schedule_data": {
+      "description": "Замінює всі розклади кожного режиму роботи відредагованими необробленими визначеннями, отриманими через «Отримати дані розкладу».",
+      "fields": {
+        "schedules": {
+          "description": "Відповідність режиму роботи ідентифікаторам розкладів і повним визначенням розкладів.",
+          "name": "Розклади"
+        }
+      },
+      "name": "Встановити дані розкладу"
+    }
+  },
+  "system_health": {
+    "info": {
+      "api_status": "API-сервер",
+      "max_day": "Максимум за день",
+      "max_minute": "Максимум за хвилину",
+      "oauth2_status": "OAuth2-сервер",
+      "oauth2_token_valid": "Токен OAuth2 дійсний",
+      "ratelimit_reset": "Скидання ліміту запитів",
+      "remaining_day": "Залишок за день",
+      "remaining_minute": "Залишок за хвилину",
+      "retry_after": "Повторити через"
+    }
+  }
+}
