@@ -1,7 +1,8 @@
 // Header widget placement: Homepage right-aligns only its built-in widget
 // types (index.jsx rightAlignedWidgets) — the customapi forecast widget is
 // left-aligned, so move it into the right corner, left of the weather.
-// DOM contract verified against gethomepage/homepage v2.8.0:
+// DOM contract verified against gethomepage/homepage v2.10.0 (re-verified
+// 2026-12-13 after the 2.8 → 2.10 bump):
 //   .information-widget-customapi  src/components/widgets/customapi/customapi.jsx
 //   #information-widgets-right     src/pages/index.jsx (Home)
 // Re-verify after any Homepage version bump.
