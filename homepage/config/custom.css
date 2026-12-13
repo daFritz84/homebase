@@ -37,6 +37,19 @@ html.dark .service-card:hover {
   transform: translateY(-2px);
 }
 
+/* Whole-card click target: the service card <div> is not a link — Homepage
+ * only wraps the icon + title text in <a> (item.jsx), so the card padding,
+ * empty space and widget area are dead. Stretch the title link's hit area
+ * across the full card (the card is already position:relative). The icon and
+ * title share one href and these cards expose no other interactive control,
+ * so the overlay cannot shadow anything. */
+.service-title-text::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
 /* Header info widgets (weather + forecast): the clean header has no card
  * background and cardBlur only applies to the boxed header — glass lives
  * here. The forecast (customapi) is moved into the right corner by
