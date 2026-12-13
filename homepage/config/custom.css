@@ -1,6 +1,7 @@
 /* Umbrel-style desktop: dark frosted-glass cards over a dimmed wallpaper.
  *
- * Selectors verified against gethomepage/homepage v2.8.0 source:
+ * Selectors verified against gethomepage/homepage v2.10.0 source
+ * (re-verified 2026-12-13 after the 2.8 → 2.10 bump):
  *   #background            src/pages/index.jsx (Wrapper) — fixed wallpaper div
  *   .service-card          src/components/services/item.jsx — stock dark bg is
  *                          bg-white/5 (near-transparent: kills contrast over a
