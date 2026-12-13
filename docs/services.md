@@ -2412,6 +2412,33 @@ cloud-only; outage ⇒ entities unavailable, local fallback is the Onecta app).
   `eco`/`boost`, one climate entity per zone) — migration notes only matter
   for v5→v6 upgrades; this install started fresh on v6.
 
+### Aura domu dashboard (Marketplace card)
+
+Full-screen dashboard built from HA **areas** — one card (`custom:aura-domu`)
+auto-generates the rooms / climate / heating / energy / security / weather tabs;
+tabs with no data hide themselves. Language follows the HA profile (DE
+supported). No extra integrations are wired (no Waste Collection / F1 /
+football), so those tabs stay hidden. Zero-config: rooms come from area
+assignments; fix misfiled devices in the card's own Customise UI (no HA change).
+
+- **Install:** built-in **Marketplace** (HA ≥ 2026.11; aura-domu is in its
+  default list) — `krystianokris/aura-domu`, installed **v0.19.42** (2026-12-13)
+  via Settings → Marketplace. Frontend module only — no `configuration.yaml`
+  change, no vendored component.
+- **Dashboard:** `https://homeassistant.sseifried.link/aura-domu` — storage
+  mode, single panel view with `custom:aura-domu`. The dashboard config and the
+  frontend resource are UI-managed in `.storage/` (gitignored, covered by
+  `./backup-ha-config.sh` — run it after dashboard changes). The card JS lives
+  in `config/www/community/aura-domu/`; `www/` is gitignored (Marketplace-managed
+  runtime state, same rationale as `.storage/`).
+- **Updates:** update in Marketplace, then hard-refresh the browser
+  (Ctrl+Shift+R). Marketplace embeds the version in the resource `?v=`, so the
+  cache busts automatically; card settings and the dashboard YAML survive
+  updates. Never hand-edit `aura-domu.js`.
+- **Per-device settings** (language / theme / full-screen `kiosk` / screensaver)
+  are stored by the card per HA account/device — set them in the card's Settings
+  UI, not in YAML.
+
 ### USB radios (future toggle)
 
 ZHA / Zigbee2MQTT via a USB dongle needs privileged mode + device passthrough —

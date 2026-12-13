@@ -17,6 +17,9 @@ homeassistant/config/custom_components/**/__pycache__/
 # "requirements" into /config/deps at setup, e.g. wiener-netze-smart-meter-api)
 # — runtime state, not code; covered by backup-ha-config.sh
 homeassistant/config/deps/
+# Marketplace-installed frontend assets (e.g. aura-domu under www/community/) —
+# downloaded/managed by HA, runtime state not code; covered by backup-ha-config.sh
+homeassistant/config/www/
 # HA runtime state (data/logs/version marker, not committed YAML) — covered by backup-ha-config.sh
 homeassistant/config/.HA_VERSION
 homeassistant/config/.cache/
