@@ -953,6 +953,51 @@ RequiresMountsFor=/srv/media /srv/cache
   TrueNAS disk wake (~5–10 s) when the disks have spun down — expected,
   not a fault.
 
+### Library metadata (TMDB matching, verified 2026-12-16)
+
+Episode/metadata resolution runs through **TMDB only** (no TVDB scraper plugin
+is installed; `BaseItemProviders` may hold legacy `Tvdb`/`Imdb` rows from
+`tvshow.nfo`, but they do not drive matching). Traps when fixing library
+matches:
+
+- **Resolution happens only at add time.** `POST /Items/<id>/Refresh` returns
+  204 but is a silent no-op for existing episodes, and series scans are
+  diff-based. To re-resolve: rename files → delete the episode rows → run a
+  scan (`POST /ScheduledTasks/Running/7738148ffcd07979c7ceb148e06b3aed`,
+  "Medien-Bibliothek scannen"; 204).
+- **DB edits only with the container stopped.** Jellyfin keeps the library in
+  memory and re-persists rows — deleting rows in `jellyfin/data/data/jellyfin.db`
+  while it runs gets resurrected. Stop the pod directly
+  (`podman pod stop pod_jellyfin`), then
+  `systemctl --user start podman-compose@jellyfin` — `systemctl --user stop`
+  was observed 2026-12-16 to leave the container running (the unit goes
+  inactive; the next start then logs "container name already in use"), so
+  verify with `podman ps` after any stop.
+- **API access**: no host port — curl inside the container
+  (`podman exec -e KEY=… jellyfin_jellyfin_1 sh -c 'curl -H "Authorization:
+  MediaBrowser Token=\"$KEY\"" http://localhost:8096/…'`); the header must be
+  quoted — an unquoted `Token=` is silently anonymous and `X-Emby-Token` is
+  disabled. Use a named API key (Dashboard → Advanced) and delete it when done.
+- **Schema**: `BaseItems.Type` holds full class names
+  (`MediaBrowser.Controller.Entities.TV.Episode`), not `Episode`; a matched
+  episode has a `BaseItemProviders` row (`Tmdb`, episode id) + `PremiereDate`,
+  and its title lands in `Name` (`EpisodeTitle` stays NULL on 12.4). Deleting
+  an episode requires cleaning every `ItemId`-referencing table first
+  (BaseItemProviders, BaseItemImageInfos, ItemValuesMap, UserData, AncestorIds,
+  MediaStreamInfos, Chapters, MediaSegments, TrickplayInfos, KeyframeData,
+  AttachmentStreamInfos, BaseItemTrailerTypes, BaseItemMetadataFields,
+  PeopleBaseItemMap), then `BaseItems`.
+- **Naming**: the parser only picks up `SxxEyy` patterns — date-style names
+  (`Maus05-04-03` → S5E4, `(01-26)` → S1E26) and bare `e10`/`E21` never match.
+  TMDB also restructures numbering over time (One Piece 2026: season = story
+  arc, episode number = absolute; Maus: season = year − 1970, one episode per
+  broadcast) — check the provider's season structure before renaming, and name
+  a file that covers several TMDB parts after the first part.
+- **Renaming on the CIFS share**: TrueNAS Samba is case-insensitive → always
+  do a case-insensitive target-exists check before `os.rename`/`mv` (an
+  unchecked mv lost files once). The share drops back to `ro` after 60 s idle —
+  remount rw for edits (see "Media volume").
+
 ## Stirling PDF (PDF Editor)
 
 Self-hosted PDF editor/processor
