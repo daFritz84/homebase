@@ -1013,9 +1013,10 @@ Notes:
   and sat dead 2.5 days — unit `active`, pod `Degraded`, and nothing paged
   because the whole alert chain (vmalert/alertmanager/blackbox) runs through
   VM itself. `podman-container-watchdog.timer` (every 5m) restarts
-  non-zero-exit containers in Running/Degraded pods; deliberate stops (pod
-  stopped — the break-glass pattern — or exit 0/130/143) are left alone (see
-  `monitoring/podman-container-watchdog.sh`). Check: `podman ps -a`,
+  crashed containers in Running/Degraded pods (non-zero exit; 137 only with
+  the OOMKilled flag); deliberate stops (pod stopped — the break-glass
+  pattern — or exit 0/130/143, or a non-OOM 137 stop escalation) are left
+  alone (see `monitoring/podman-container-watchdog.sh`). Check: `podman ps -a`,
   `systemctl --user status podman-container-watchdog.timer`,
   `journalctl --user -u podman-container-watchdog.service`.
 - **Tunnel down / dashboard shows `connector has never connected`** —

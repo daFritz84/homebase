@@ -16,7 +16,11 @@ set -euo pipefail
 ## break-glass flows rely on this), so only containers in a Running/Degraded
 ## pod (infra up) are considered. Exit codes 0/130/143 (clean exit,
 ## SIGINT/SIGTERM — `podman stop`, podman-compose recreate churn) are treated
-## as intentional and skipped; anything else (panic, OOM kill) is a crash.
+## as intentional and skipped; 137 (SIGKILL) is restarted ONLY when the
+## OOMKilled flag says it was an OOM kill (a real crash) — a plain
+## `podman stop`/`kill` escalation (observed in testing: PID 1 without a
+## SIGTERM handler ignores the signal, podman escalates after 10s) is
+## intentional. Everything else (panic, OOM) is a crash.
 ## Containers outside a pod are out of scope (node-exporter is a host binary
 ## with systemd Restart=on-failure).
 ##
@@ -49,10 +53,19 @@ while read -r pod status; do
   [ -z "${exited}" ] && continue
   while read -r c; do
     [ -z "${c}" ] && continue
-    ec="$(podman inspect "${c}" --format '{{.State.ExitCode}}' 2>/dev/null || echo '?')"
+    if ! state="$(podman inspect "${c}" --format '{{.State.ExitCode}} {{.State.OOMKilled}}' 2>/dev/null)"; then
+      state="? false"
+    fi
+    ec="${state%% *}"
+    oom="${state##* }"
     case "${ec}" in
       0|130|143) continue ;;  # clean exit / SIGINT / SIGTERM — intentional
     esac
+    # 137 = SIGKILL: restart only for an OOM kill (a crash); a stop/kill
+    # escalation is intentional.
+    if [ "${ec}" = "137" ] && [ "${oom}" != "true" ]; then
+      continue
+    fi
     echo "$(date -Is) restarting crashed container ${pod}/${c} (exit ${ec})"
     if podman start "${c}"; then
       restarted=$((restarted + 1))
