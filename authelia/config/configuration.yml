@@ -427,5 +427,14 @@ access_control:
     - domain: 'wanderer.sseifried.link'
       policy: 'two_factor'
       subject: 'group:homebase-admins'
+    # dash.sseifried.link — the tunnel-only :8443 wall listener (internet
+    # path): the anonymous public dashboards require an Authelia session from
+    # the internet (user decision 2026-12-16, reversing the 2026-12-12
+    # login-free capability URLs for that path). The LAN/VPN :443 site has no
+    # forward_auth and stays anonymous — the rule is only evaluated on the
+    # :8443 wall, default-deny never applies to the LAN path.
+    - domain: 'dash.sseifried.link'
+      policy: 'two_factor'
+      subject: 'group:homebase-admins'
     # cockpit.sseifried.link: NO rule — the site has no forward_auth, Caddy
     # proxies it directly (PAM + TOTP), default-deny never applies

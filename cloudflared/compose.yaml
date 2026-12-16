@@ -3,8 +3,9 @@
 # Publishes ONLY the hostnames listed in config.yml (the committed, auditable
 # ingress allowlist) to the internet: wanderer + authelia are gated by
 # Cloudflare Access with Authelia OIDC federation; dash.sseifried.link is the
-# public hostname for the Grafana anonymous public dashboards, path-scoped to
-# those routes (user decision 2026-12-12 — deliberately no Access app;
+# public hostname for the Grafana public dashboards, path-scoped to those
+# routes and Authelia-walled at the origin (https://caddy:8443 wall listener;
+# user decisions 2026-12-12 / walled 2026-12-16 — deliberately no Access app;
 # everything else 404s at the edge). cockpit/adguard/homepage/homeassistant
 # (and grafana. itself) are DELIBERATELY ABSENT from that allowlist — never
 # add them (admin tools stay LAN/VPN-only).

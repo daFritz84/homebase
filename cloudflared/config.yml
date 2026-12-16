@@ -7,10 +7,13 @@
 # the internet), and Cockpit is TLS-only + PAM. See docs/services.md,
 # "Cloudflare Tunnel (cloudflared)".
 #
-# EXCEPTION — dash.sseifried.link (user decision 2026-12-12): the PUBLIC
-# hostname for the Grafana anonymous public dashboards ONLY — path-scoped to
-# the public-dashboard routes, no Access app (login-free capability URLs by
-# design); every other path 404s at the edge via the fallback below.
+# EXCEPTION — dash.sseifried.link (user decision 2026-12-12, Authelia-walled
+# 2026-12-16): the PUBLIC hostname for the Grafana public dashboards —
+# path-scoped to the public-dashboard routes AND walled at the origin
+# (https://caddy:8443, two_factor/homebase-admins — reverses the 2026-12-12
+# login-free capability URLs from the internet; the LAN :443 path stays
+# anonymous via split DNS); no Access app; every other path 404s at the edge
+# via the fallback below.
 # grafana.sseifried.link (the admin instance) stays DELIBERATELY ABSENT —
 # never add it. `path` is a Go REGEX matched UNANCHORED — keep the ^...$
 # anchors and the \.\. traversal-deny rule (see the rules below).
@@ -37,10 +40,13 @@ ingress:
     originRequest:
       originServerName: authelia.sseifried.link
   # dash.sseifried.link — Grafana public dashboards (user decision
-  # 2026-12-12): a SEPARATE public hostname, path-scoped to the anonymous
-  # public-dashboard routes; grafana. (the admin instance) is NOT in the
-  # tunnel at all — LAN/VPN-only, no public DNS record. ONLY the anonymous
-  # public-dashboard routes pass; everything else 404s at the edge.
+  # 2026-12-12, walled 2026-12-16): a SEPARATE public hostname, path-scoped
+  # to the public-dashboard routes AND Authelia-walled at the origin
+  # (https://caddy:8443 — the tunnel-only wall listener, same pattern as
+  # wanderer above; two_factor/homebase-admins. The LAN :443 path has no
+  # wall). grafana. (the admin instance) is NOT in the tunnel at all —
+  # LAN/VPN-only, no public DNS record. ONLY the public-dashboard routes
+  # pass; everything else 404s at the edge.
   # GOTCHAS (verified against cloudflared source, ingress/ingress.go +
   # ingress/rule.go): `path` is a Go REGEX compiled with regexp.Compile and
   # matched UNANCHORED (MatchString) — keep the ^...$ anchors, an unanchored
@@ -59,22 +65,22 @@ ingress:
   # to a redirect.
   - hostname: dash.sseifried.link
     path: '^/$'
-    service: https://caddy:443
+    service: https://caddy:8443
     originRequest:
       originServerName: dash.sseifried.link
   - hostname: dash.sseifried.link
     path: '^/public-dashboards/.*$'
-    service: https://caddy:443
+    service: https://caddy:8443
     originRequest:
       originServerName: dash.sseifried.link
   - hostname: dash.sseifried.link
     path: '^/public/.*$'
-    service: https://caddy:443
+    service: https://caddy:8443
     originRequest:
       originServerName: dash.sseifried.link
   - hostname: dash.sseifried.link
     path: '^/api/public/.*$'
-    service: https://caddy:443
+    service: https://caddy:8443
     originRequest:
       originServerName: dash.sseifried.link
   - service: http_status:404
