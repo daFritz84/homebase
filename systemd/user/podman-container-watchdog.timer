@@ -1,0 +1,10 @@
+[Unit]
+Description=Restart crashed podman containers every 5m
+
+[Timer]
+OnBootSec=2m
+OnUnitActiveSec=5m
+AccuracySec=1m
+
+[Install]
+WantedBy=timers.target

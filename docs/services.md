@@ -1669,6 +1669,7 @@ systemctl --user enable --now node-exporter
 systemctl --user enable --now podman-stats-export.timer
 systemctl --user enable --now fritzbox-stats-export.timer
 systemctl --user enable --now prune-orphaned-healthchecks.timer
+systemctl --user enable --now podman-container-watchdog.timer
 curl -s localhost:9100/metrics | grep homebase_podman   # textfile stats present
 curl -s localhost:9100/metrics | grep fritzbox_         # Fritzbox WAN metrics present
 ```

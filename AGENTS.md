@@ -33,7 +33,10 @@ podman-compose@<project>`**. Runbook: `deploy` skill.
 `monitoring`→`@monitoring` (`monitoring/data/` VictoriaMetrics TSDB + grafana sqlite +
 alertmanager state; the declarative config in `monitoring/` is the gitops source of truth) +
 the `node-exporter`, `podman-stats-export.timer`, `backup-all.timer`, `backup-verify.timer`,
-`prune-orphaned-healthchecks.timer` and `apt-stats-export.timer` user units.
+`prune-orphaned-healthchecks.timer`, `apt-stats-export.timer` and
+`podman-container-watchdog.timer` (restarts crashed containers — podman-compose
+does not enforce `restart:` policies; docs/operations.md "Unit active but a
+container is Exited") user units.
 `backup/` (no compose unit — the `backup-all`/`backup-verify` timers run the restic offsite
 pipeline to the Hetzner Storage Share; retention knobs in `backup/backup.conf`, concept +
 restore runbook in `docs/operations.md` "Backups").
