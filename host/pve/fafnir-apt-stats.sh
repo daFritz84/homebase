@@ -119,7 +119,13 @@ PY
 )"
 
 # Influx line protocol needs a timestamp (ns); append it to every line.
+# --retry: a transient 5xx must not cost a 6h data gap + a false
+# AptPushStale — observed 2026-12-16: after the monitoring restart Caddy's
+# DNS cache dialed the OLD victoriametrics container IP for ~1h (502s on the
+# :8428 gate); the timer's next run 6h later would have been the first
+# recovery chance. --max-time covers the whole operation incl. retries.
 ts="$(date +%s%N)"
 printf '%s\n' "${lines}" | sed "s/\$/ ${ts}/" | \
-  curl -fsS --max-time 20 --data-binary @- "${PUSH_URL}"
+  curl -fsS --retry 3 --retry-delay 10 --retry-connrefused --max-time 60 \
+    --data-binary @- "${PUSH_URL}"
 echo "[+] pushed fafnir apt stats to ${PUSH_URL}"
