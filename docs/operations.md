@@ -751,6 +751,14 @@ runbook above, not by needrestart.
 | `AptMetricsStale` / `AptPushStale` | VM exporter / fafnir push silent | `systemctl --user status apt-stats-export.timer` (VM) / `systemctl status fafnir-apt-stats.timer` + the :8428 gate (fafnir) |
 | `DebianNewStableAvailable` | new stable codename (13→14 class) | plan the major upgrade, [host-setup.md](host-setup.md) |
 
+`AptPushStale` gotcha (observed 2026-12-16): after a container restart changes
+its IP (e.g. `podman-compose@monitoring`), Caddy's DNS cache can keep dialing
+the OLD container IP for up to ~1h — proxied pushes 502 in that window and
+self-heal after. If the gate is quiet again (`podman logs caddy | grep
+'8428: connect'` stops growing), re-run `/usr/local/bin/fafnir-apt-stats.sh`
+on fafnir instead of waiting for the next 6h timer tick. The push script now
+retries transient 5xx itself (`--retry 3`).
+
 ## TLS Certificates
 
 Caddy obtains and auto-renews Let's Encrypt wildcard certificates (`sseifried.link` +
