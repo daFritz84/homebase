@@ -1493,9 +1493,10 @@ Alertmanager (`alerts.sseifried.link`) have **no OIDC** → `forward_auth` wall
 (`two_factor`, `group:homebase-admins`, the AdGuard pattern). `metrics.`,
 `grafana.`, `alerts.` are absent from `cloudflared/config.yml` — **never add
 them** (admin-tool doctrine). The anonymous public dashboards get their **own**
-public hostname, `dash.sseifried.link` (user decision 2026-12-12 — see "Public
-dashboards" below and the [Cloudflare Tunnel](#cloudflare-tunnel-cloudflared)
-ingress allowlist doctrine). `status.sseifried.link` (Kuma) is **removed** from
+public hostname, `dash.sseifried.link` (user decision 2026-12-12; **internet
+path Authelia-walled 2026-12-16** — see "Public dashboards" below and the
+[Cloudflare Tunnel](#cloudflare-tunnel-cloudflared) ingress allowlist
+doctrine). `status.sseifried.link` (Kuma) is **removed** from
 Caddy and Authelia.
 
 **Public dashboards — read-only frontend (user decision 2026-11-28):**
@@ -1504,17 +1505,25 @@ Caddy and Authelia.
 per-dashboard **login-free read-only share links**
 `https://dash.sseifried.link/public-dashboards/<token>`. Anonymous access
 stays **disabled** — the main instance remains Authelia-OIDC-only; the public
-route needs no Caddy/Authelia auth change (no forward_auth wall — the gate is
-the path allowlist itself). **Internet-exposed since
-2026-12-12 (user decision), on a dedicated hostname:**
+route needs no Grafana auth change. **Internet-exposed since
+2026-12-12 (user decision), on a dedicated hostname; internet path
+Authelia-walled since 2026-12-16 (user decision — reverses the 2026-12-12
+login-free property from the internet):**
 `dash.sseifried.link` is in `cloudflared/config.yml` **path-scoped** to
 `^/public-dashboards/.*$` (viewer pages), `^/public/.*$` (SPA assets) and
-`^/api/public/.*$` (the anonymous data route) — no Access app on those paths
-(login-free capability URLs by design); a `\.\.` traversal-deny rule goes
+`^/api/public/.*$` (the anonymous data route) — no Access app on those paths;
+a `\.\.` traversal-deny rule goes
 first (no Access ⇒ no cloudflared dot-segment normalization), and every other
 path 404s at the edge — **except `^/$`**, which reaches Caddy solely to 302
 to the Overview public dashboard (the household entry URL; 302 not 301 —
-recreating an entry mints a new UUID). `grafana.sseifried.link` (the admin
+recreating an entry mints a new UUID). The tunnel ingresses to
+`https://caddy:8443` — the **tunnel-only wall listener** (the wanderer
+pattern: `forward_auth`, `two_factor`/`group:homebase-admins`, an Authelia
+ACL rule for `dash.sseifried.link`; not published on the host, so only
+cloudflared can reach it). The LAN `:443` site has **no wall** (AdGuard
+split DNS → Caddy direct) and stays anonymous + path-scoped: from the
+internet the capability URLs need an Authelia session, from the LAN they
+don't. `grafana.sseifried.link` (the admin
 UI) stays **LAN/VPN-only, absent from the tunnel, no public DNS record** —
 the separate hostname keeps the admin origin out of the public blast radius
 (cookie/origin isolation, one-record revocation). Published:
@@ -1537,9 +1546,11 @@ layout). Access tokens are **UUIDs** (Grafana 13
 enforces `uuid.Parse`-valid tokens — custom slugs were removed from UI and API;
 the UI auto-generates, Share → Public dashboard). The three current tokens are
 hardcoded in all three dashboards' nav bars — **capability URLs**: the UUID is
-a bearer credential (anyone holding it reads that dashboard anonymously), and
-since 2026-12-12 they are internet-reachable on `dash.sseifried.link` — keep
-them unlisted (do not publish). Note: Grafana's own Share dialog generates
+a bearer credential (anyone holding it reads that dashboard without a Grafana
+login), and since 2026-12-12 they are internet-reachable on
+`dash.sseifried.link` — keep them unlisted (do not publish); since 2026-12-16
+the internet path additionally requires an Authelia session (the wall), so the
+bearer property only holds from the LAN. Note: Grafana's own Share dialog generates
 `grafana.` links (`GF_SERVER_ROOT_URL`) — those are **not** public; always use
 the hardcoded `dash.` links. `dig +short dash.sseifried.link @1.1.1.1` → the
 tunnel CNAME; `grafana.` is NXDOMAIN again (its CNAME deleted 2026-12-12).
@@ -2943,8 +2954,9 @@ a locally-managed Cloudflare Tunnel publishes **only**
 `wanderer.sseifried.link`, `authelia.sseifried.link` (the portal is
 required: the wall redirects there and the Access federation login lives
 there) and `dash.sseifried.link` (**the Grafana public dashboards' dedicated
-hostname, path-scoped to the anonymous public-dashboard routes** — user
-decision 2026-12-12; no Access app on those paths, everything else 404s at
+hostname, path-scoped to the public-dashboard routes and Authelia-walled at
+the origin** — user decisions 2026-12-12 / walled 2026-12-16; no Access app
+on those paths, everything else 404s at
 the edge; `grafana.` itself is NOT in the tunnel) to the internet. Wanderer +
 authelia are gated by **Cloudflare Access** with **Authelia OIDC federation
 only** (no email-OTP). Compose file: `cloudflared/compose.yaml`.
@@ -2971,7 +2983,8 @@ LAN path unchanged: AdGuard split DNS → Caddy :443 (LE wildcard cert).
 
 The tunnel is a long-lived **outbound** connection from the container to the
 Cloudflare edge — no host ports, no firewall rules, no ingress to the LAN.
-Origin transport: cloudflared → `https://caddy:443` with a per-host
+Origin transport: cloudflared → `https://caddy:443` (or the `:8443` wall
+listener for wanderer./dash.) with a per-host
 `originServerName` (Full-strict) — the LE wildcard cert is publicly valid,
 so no Origin CA cert and no Caddy site changes are needed; an `http://`
 ingress would hit Caddy's `:80` redirect and loop at the edge.
@@ -2990,11 +3003,14 @@ a public record for it. Cockpit's exclusion is enforced 4-fold: absent
 from the allowlist, 404 fallback, no public DNS record (NXDOMAIN from the
 internet), TLS-only site + PAM.
 
-**Grafana public-dashboards exception (user decision 2026-12-12):**
-`dash.sseifried.link` is present but **path-scoped to the anonymous
+**Grafana public-dashboards exception (user decision 2026-12-12, walled
+2026-12-16):**
+`dash.sseifried.link` is present but **path-scoped to the
 public-dashboard routes only** — `^/public-dashboards/.*$` (viewer pages),
-`^/public/.*$` (SPA assets), `^/api/public/.*$` (the anonymous data route);
-no Cloudflare Access app on them (login-free capability URLs by design — see
+`^/public/.*$` (SPA assets), `^/api/public/.*$` (the anonymous data route) —
+and its rules target the **`:8443` wall listener** (`forward_auth`,
+`two_factor`/`group:homebase-admins` — the wanderer pattern: the internet
+path requires an Authelia session; no Cloudflare Access app on them — see
 the monitoring section, "Public dashboards"). The admin hostname
 `grafana.sseifried.link` is **absent from the allowlist, has no public DNS
 record, and stays LAN/VPN-only** — the separate dash. hostname keeps the
@@ -3005,11 +3021,13 @@ non-allowlisted path on dash. falls through to the 404 fallback at the edge
 dashboard — the household entry URL).
 **LAN mirror (required):** AdGuard rewrites `*.sseifried.link` to the LAN IP,
 so LAN traffic reaches Caddy directly and bypasses the tunnel — `dash.` is
-therefore a **separate path-restricted Caddy site** (same three prefixes,
-anchored `path_regexp`, everything else 404), so dash. behaves identically on
-the LAN and the internet. Without it, dash. on the LAN served the full admin
+therefore a **separate path-restricted Caddy site on `:443`** (same three
+prefixes, anchored `path_regexp`, everything else 404), which stays
+**anonymous** — the wall exists only on the `:8443` listener the tunnel
+targets, so the internet is walled and the LAN is not. Without the mirror,
+dash. on the LAN served the full admin
 UI (observed 2026-12-12: login page → Authelia → dead-end at grafana.). Keep
-the Caddy site and the tunnel rules in sync. Three gotchas, verified against
+the `:443` site, the `:8443` wall listener and the tunnel rules in sync. Three gotchas, verified against
 the cloudflared source (`ingress/ingress.go` + `ingress/rule.go`) — do not
 "simplify" them:
 

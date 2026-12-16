@@ -901,7 +901,7 @@ Notes:
 - **AdGuard dashboard** — use `https://adguard.sseifried.link`; plain HTTP on :80
   redirects to the Homepage HTTPS UI by design (Caddyfile `:80` block).
 - **Walled apps (AdGuard UI, VictoriaMetrics UI, Alertmanager UI, Wanderer
-  via the tunnel) return
+  and dash. via the tunnel) return
   502** — the authelia stack is
   down. Check `systemctl --user status podman-compose@authelia` and
   `podman logs --tail=50 authelia_authelia_1`; restart the unit. Cockpit,
@@ -1014,8 +1014,10 @@ Notes:
   Tunnel"); cert.pem is NOT needed on the server. Also check the unit is
   active and the dashboard connector status.
 - **Redirect loop at the Cloudflare edge** (too many redirects on a
-  published hostname) — the tunnel ingress must target `https://caddy:443`
-  with a per-host `originServerName` (`cloudflared/config.yml`); an
+  published hostname) — the tunnel ingress must target the right Caddy
+  HTTPS listener (`https://caddy:443`, or the `:8443` wall listener for
+  wanderer./dash.) with a per-host `originServerName`
+  (`cloudflared/config.yml`); an
   `http://` ingress hits Caddy's `:80` redirect block and loops.
 - **Access 403 after a successful Authelia login** — check the app's policy
   (Accept + Login with the Authelia OIDC IdP + email-domain condition
