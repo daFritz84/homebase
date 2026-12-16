@@ -1,0 +1,11 @@
+[Unit]
+Description=Restart crashed podman containers in running pods
+Documentation=file:///home/chef/src/homebase/docs/operations.md
+# podman-compose does not enforce container restart policies and the
+# podman-compose@ unit stays active when a container exits (observed
+# 2026-12-16: victoriametrics ENOSPC panic, Exited 2.5 days, unit active,
+# pod Degraded, no alert). See monitoring/podman-container-watchdog.sh.
+
+[Service]
+Type=oneshot
+ExecStart=%h/src/homebase/monitoring/podman-container-watchdog.sh

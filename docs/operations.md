@@ -1006,6 +1006,18 @@ Notes:
   --format "{{.State.StartedAt}}"` — if it predates your restart, the
   container never restarted. Fix: `podman restart <container>` (config
   changes) or `podman-compose up -d --force-recreate` (env changes).
+- **Unit `active` but a container is `Exited`** — podman-compose does NOT
+  enforce the containers' `restart:` policy and the unit's main process does
+  not watch container exits (the pod silently goes `Degraded`). Observed
+  2026-12-16: victoriametrics panicked on ENOSPC (root disk full 2026-12-13)
+  and sat dead 2.5 days — unit `active`, pod `Degraded`, and nothing paged
+  because the whole alert chain (vmalert/alertmanager/blackbox) runs through
+  VM itself. `podman-container-watchdog.timer` (every 5m) restarts
+  non-zero-exit containers in Running/Degraded pods; deliberate stops (pod
+  stopped — the break-glass pattern — or exit 0/130/143) are left alone (see
+  `monitoring/podman-container-watchdog.sh`). Check: `podman ps -a`,
+  `systemctl --user status podman-container-watchdog.timer`,
+  `journalctl --user -u podman-container-watchdog.service`.
 - **Tunnel down / dashboard shows `connector has never connected`** —
   `podman logs --tail=50 cloudflared_cloudflared_1`: `credentials.json`
   missing/unreadable (re-run `cloudflared/provision-cloudflared-secrets.sh`
