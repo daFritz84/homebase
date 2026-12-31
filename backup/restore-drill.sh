@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 ## Quarterly restore drill — "a backup you never restored is a hope, not a
 ## plan" (docs/operations.md, "Backups"). Manual by design: the drill needs
@@ -7,11 +8,13 @@ set -euo pipefail
 ##
 ## What it proves, end to end, against the LIVE offsite repo:
 ##   1. the app token + repo key decrypt the repo (restic restore latest);
-##   2. every archive in the snapshot is a readable tar (tar -tf);
-##   3. the authelia LDIF dump parses (non-empty, has dn: entries).
+##   2. every current or legacy archive is a readable tar;
+##   3. Authelia's LDIF, SQLite DB, and OIDC key restore;
+##   4. Jellyfin's SQLite DB restores and passes integrity_check.
 ##
-## Read-only against the repo; restores into a temp dir under /tmp and removes
-## it. Run from the backup directory on the server:
+## Read-only against the repo; extracted secrets stay in a mode-700 temp dir
+## under /tmp and are removed on exit. No services are started or stopped.
+## Run from the backup directory on the server:
 ##   ./restore-drill.sh
 
 cd "$(dirname "$(readlink -f "$0")")"
@@ -32,40 +35,118 @@ command -v python3 >/dev/null || { echo "[ERR] python3 not found"; exit 1; }
 target="$(mktemp -d /tmp/restic-drill.XXXXXX)"
 trap 'rm -rf "${target}"' EXIT
 
-echo "[*] restic restore latest -> ${target}"
+echo "[*] Restoring latest snapshot into a private temporary directory"
 restic restore latest --target "${target}"
 
 fails=0
+fail() {
+  echo "    [FAIL] $1" >&2
+  fails=$((fails + 1))
+}
+
+latest_archive() {
+  local prefix="$1"
+  local -a candidates=()
+  mapfile -d '' -t candidates < <(
+    find "${target}" -type f \( -name "${prefix}-*.tar" -o -name "${prefix}-*.tar.gz" \) -print0 | sort -z
+  )
+  if [ "${#candidates[@]}" -gt 0 ]; then
+    printf '%s' "${candidates[${#candidates[@]}-1]}"
+  fi
+}
+
+extract_archive() {
+  local archive="$1" destination="$2" name="$3"
+  mkdir -p "${destination}"
+  if tar -xf "${archive}" -C "${destination}" --no-same-owner --no-same-permissions 2>/dev/null; then
+    echo "    [ok] ${name} extracted"
+    return 0
+  fi
+  fail "${name} archive did not extract"
+  return 1
+}
+
+check_sqlite() {
+  local name="$1" database="$2"
+  if [ ! -s "${database}" ]; then
+    fail "${name} database missing or empty"
+    return
+  fi
+  if python3 - "${database}" <<'PY'
+import pathlib
+import sqlite3
+import sys
+
+uri = pathlib.Path(sys.argv[1]).resolve().as_uri() + "?mode=ro&immutable=1"
+try:
+    with sqlite3.connect(uri, uri=True) as db:
+        if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise sqlite3.DatabaseError("integrity check failed")
+except sqlite3.Error:
+    sys.exit(1)
+PY
+  then
+    echo "    [ok] ${name} SQLite integrity"
+  else
+    fail "${name} SQLite integrity check failed"
+  fi
+}
 
 echo "[*] tar integrity of every archive in the snapshot"
-while IFS= read -r -d '' archive; do
+mapfile -d '' -t archives < <(
+  find "${target}" -type f \( -name '*.tar' -o -name '*.tar.gz' \) -print0 | sort -z
+)
+if [ "${#archives[@]}" -eq 0 ]; then
+  fail "no tar archives found in the restored snapshot"
+fi
+for archive in "${archives[@]}"; do
   if tar -tf "${archive}" >/dev/null 2>&1; then
     echo "    [ok] $(basename "${archive}")"
   else
-    echo "    [FAIL] $(basename "${archive}")" >&2
-    fails=$((fails + 1))
+    fail "$(basename "${archive}") is not a readable tar archive"
   fi
-done < <(find "${target}" -name '*.tar' -print0)
+done
 
-echo "[*] authelia LDIF dump parses"
-authelia_archive="$(find "${target}" -name 'authelia-*.tar' -print -quit)"
+echo "[*] Authelia restore checks"
+authelia_archive="$(latest_archive authelia)"
 if [ -n "${authelia_archive}" ]; then
-  stage="$(mktemp -d "${target}/au.XXXXXX")"
-  if tar -xf "${authelia_archive}" -C "${stage}" 2>/dev/null; then
-    ldif="$(find "${stage}" -name 'ldap.ldif' -print -quit)"
-    if [ -n "${ldif}" ] && [ -s "${ldif}" ] && grep -q '^dn: ' "${ldif}"; then
-      echo "    [ok] ldap.ldif: $(grep -c '^dn: ' "${ldif}") entries"
+  authelia_stage="${target}/.drill/authelia"
+  if extract_archive "${authelia_archive}" "${authelia_stage}" Authelia; then
+    ldif="$(find "${authelia_stage}" -type f -name ldap.ldif -print -quit)"
+    if [ -n "${ldif}" ] && [ -s "${ldif}" ]; then
+      dn_count="$(grep -c '^dn: ' "${ldif}" || true)"
+      if [ "${dn_count}" -gt 0 ]; then
+        echo "    [ok] Authelia LDIF contains ${dn_count} entries"
+      else
+        fail "Authelia LDIF has no dn entries"
+      fi
     else
-      echo "    [FAIL] ldap.ldif missing/empty/no dn: entries" >&2
-      fails=$((fails + 1))
+      fail "Authelia LDIF missing or empty"
     fi
-  else
-    echo "    [FAIL] authelia archive did not extract" >&2
-    fails=$((fails + 1))
+
+    authelia_db="$(find "${authelia_stage}" -type f -path '*/db/authelia.db' -print -quit)"
+    check_sqlite Authelia "${authelia_db}"
+
+    if [ -s "${authelia_stage}/keys/oidc.key" ]; then
+      echo "    [ok] Authelia OIDC signing key present"
+    else
+      fail "Authelia OIDC signing key missing or empty"
+    fi
   fi
 else
-  echo "    [FAIL] no authelia archive in the snapshot" >&2
-  fails=$((fails + 1))
+  fail "no Authelia archive in the snapshot"
+fi
+
+echo "[*] Jellyfin restore checks"
+jellyfin_archive="$(latest_archive jellyfin-data)"
+if [ -n "${jellyfin_archive}" ]; then
+  jellyfin_stage="${target}/.drill/jellyfin"
+  if extract_archive "${jellyfin_archive}" "${jellyfin_stage}" Jellyfin; then
+    jellyfin_db="${jellyfin_stage}/data/data/jellyfin.db"
+    check_sqlite Jellyfin "${jellyfin_db}"
+  fi
+else
+  fail "no Jellyfin archive in the snapshot"
 fi
 
 echo

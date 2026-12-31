@@ -149,8 +149,12 @@ under the 5 GB budget. Storage Share quota is **unlimited** (OCS `free/total =
 cycle (versions/trashbin bound check).
 
 **Restore drill (quarterly, manual):** `backup/restore-drill.sh` restores the latest
-snapshot to a temp dir, verifies every archive is a readable tar, and parses the
-authelia LDIF — PASS/FAIL.
+snapshot to a private temporary directory and removes it on exit. It checks every
+current `.tar` and legacy `.tar.gz` archive, extracts representative Authelia and
+Jellyfin archives, validates the Authelia LDIF and OIDC key, and runs read-only
+SQLite `integrity_check` on Authelia's factors DB and Jellyfin's `jellyfin.db` —
+PASS/FAIL. This is an offline data-integrity drill: it does not start or stop
+services, launch containers, or modify the restic repository or production data.
 A backup you never restored is a hope, not a plan.
 
 **Pre-image-bump runs:** the per-service sections below mark the archives that must be
