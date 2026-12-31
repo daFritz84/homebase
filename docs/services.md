@@ -9,6 +9,7 @@ systemd unit. Prerequisites (Podman, firewalld, unprivileged ports, linger) are 
 - [Caddy](#caddy)
 - [Cockpit](#cockpit)
 - [AdGuard Home (DNS-Server)](#adguard-home-dns-server)
+- [Homepage (Dashboard)](#homepage-dashboard)
 - [Wanderer (Trail Database)](#wanderer-trail-database)
 - [Music (Nextcloud Music on Storage Share)](#music-nextcloud-music-on-storage-share)
 - [Music Player (subsonic-player web client)](#music-player-subsonic-player-web-client)
