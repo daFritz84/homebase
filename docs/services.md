@@ -967,7 +967,9 @@ matches:
   "Medien-Bibliothek scannen"; 204).
 - **DB edits only with the container stopped.** Jellyfin keeps the library in
   memory and re-persists rows — deleting rows in `jellyfin/data/data/jellyfin.db`
-  while it runs gets resurrected. Stop the pod directly
+  while it runs gets resurrected. Before editing, take a fresh archive with
+  `cd jellyfin && ./backup-jellyfin-data.sh` (see `docs/operations.md`,
+  "Jellyfin data backups"); `jellyfin/data/` is irreplaceable. Stop the pod directly
   (`podman pod stop pod_jellyfin`), then
   `systemctl --user start podman-compose@jellyfin` — `systemctl --user stop`
   was observed 2026-12-16 to leave the container running (the unit goes
