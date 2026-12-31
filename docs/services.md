@@ -2472,6 +2472,34 @@ cloud-only; outage ⇒ entities unavailable, local fallback is the Onecta app).
   `eco`/`boost`, one climate entity per zone) — migration notes only matter
   for v5→v6 upgrades; this install started fresh on v6.
 
+### Spook (Home Assistant toolbox)
+
+Spook adds repairs for broken references, extra automation actions/triggers,
+helpers, dashboards and a health panel.
+
+- **Integration:** `homeassistant/config/custom_components/spook/` —
+  `frenck/spook` **v6.2.1**, vendored and version-pinned in git. HA ≥ 2026.12.1
+  is required (this stack pins 2026.12.3). The release ZIP was verified against
+  its published SHA-256; it expands to **68.32 MiB / 3,239 files**. The
+  project MIT license is kept alongside the component. This follows the Git
+  policy for backend custom integrations; do not install/update a second copy
+  through the Marketplace.
+- **Dependency:** `skia-pathops==0.9.2`, pinned in Spook's `manifest.json` and
+  installed by HA into gitignored `config/deps/` at setup if not already present.
+  Check HA logs for dependency installation/import errors.
+- **Config:** Settings → Devices & Services → Add Integration → Spook. The
+  config entry lives in `.storage/` (gitignored; covered by
+  `./backup-ha-config.sh`). Back up after setup and significant changes.
+- **Runtime links:** Spook creates symlinks in `custom_components/` for the
+  sub-integrations under `spook/integrations/`. These are untracked runtime
+  artifacts; leave them in place while Spook is installed. Removing Spook's
+  config entry first lets Spook unlink them cleanly.
+- **Update procedure:** check Spook's HA compatibility and release notes; fetch
+  a tagged `spook.zip`, verify its SHA-256 against the release metadata, replace
+  the component payload (keep the MIT license), update this version pin, review
+  the full diff, run CI, deploy, and restart `podman-compose@homeassistant`.
+  Updates are manual; Marketplace is not the source of truth for this copy.
+
 ### Aura domu dashboard (Marketplace card)
 
 Full-screen dashboard built from HA **areas** — one card (`custom:aura-domu`)
