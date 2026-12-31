@@ -6,23 +6,34 @@ systemd user units, [Cockpit](https://cockpit-project.org/) and Podman Desktop.
 This repository contains the compose files and configuration for the services running on `homebase`.
 The full setup guide lives in [`docs/`](docs/) — this README is a quick entry point.
 
-## Services
+## Deployable Services
 
-| Service    | Compose file                       | Purpose                                    |
-| ---------- | ---------------------------------- | ------------------------------------------ |
-| Caddy      | `caddy/compose.yaml`              | Reverse proxy + TLS (LE DNS-01/Cloudflare) |
-| AdGuard Home | `adguard-home/compose.yaml`        | DNS server with blocking & filtering       |
-| Homepage   | `homepage/compose.yaml`             | Service dashboard                          |
-| Wanderer   | `wanderer/compose.yaml`             | Self-hosted trail database                 |
-| Jellyfin   | `jellyfin/compose.yaml`             | Media server (movies & TV, VAAPI)          |
-| Stirling PDF | `stirling-pdf/compose.yaml`       | PDF editor & processor (merge, OCR, sign, convert) |
-| BookOrbit | `bookorbit/compose.yaml`            | Self-hosted reading space (ebooks, audiobooks, comics, PDFs) |
-| Music Player | `music-player/compose.yaml`       | subsonic-player web client for the Storage Share Music app (browse/search/playback; no playlists) |
-| Monitoring | `monitoring/compose.yaml` + node_exporter/podman-stats units | GitOps observability: VictoriaMetrics + Grafana + blackbox + Alertmanager (endpoints, host & container metrics) |
-| Home Assistant | `homeassistant/compose.yaml`      | Home automation platform                 |
-| Authelia     | `authelia/compose.yaml`           | SSO: login portal, 2FA, OIDC, forward-auth wall |
-| Cloudflare Tunnel | `cloudflared/compose.yaml`     | Remote access (Access + Authelia federation) — wanderer + portal only |
-| Cockpit    | host package (apt)                  | Web management: systemd units, logs, containers |
+| Service | Compose file | Purpose |
+| --- | --- | --- |
+| Caddy | `caddy/compose.yaml` | Reverse proxy + TLS (LE DNS-01/Cloudflare) |
+| AdGuard Home | `adguard-home/compose.yaml` | DNS server with blocking & filtering |
+| Homepage | `homepage/compose.yaml` | Service dashboard |
+| Wanderer | `wanderer/compose.yaml` | Self-hosted trail database |
+| Jellyfin | `jellyfin/compose.yaml` | Media server (movies & TV, VAAPI) |
+| Stirling PDF | `stirling-pdf/compose.yaml` | PDF editor & processor (merge, OCR, sign, convert) |
+| BookOrbit | `bookorbit/compose.yaml` | Self-hosted reading space (ebooks, audiobooks, comics, PDFs) |
+| Music Player | `music-player/compose.yaml` | Subsonic-player web client for the Storage Share Music app (browse/search/playback; no playlists) |
+| Monitoring | `monitoring/compose.yaml` | VictoriaMetrics + Grafana + blackbox + Alertmanager; host/container metrics also use systemd units |
+| RustDesk | `rustdesk/compose.yaml` | Remote support and Tailscale subnet routing |
+| Home Assistant | `homeassistant/compose.yaml` | Home automation platform |
+| Authelia | `authelia/compose.yaml` | SSO: login portal, 2FA, OIDC, forward-auth wall |
+| Cloudflare Tunnel | `cloudflared/compose.yaml` | Remote access (Access + Authelia federation) — Wanderer + portal only |
+
+Cockpit is installed as a host package (`apt`), not a Compose project.
+
+## Repository Map
+
+- Each service directory above contains its Compose project and service-specific configuration.
+- [`backup/`](backup/) contains the restic backup pipeline, tests, and related setup scripts; see [Backups](docs/operations.md#backups).
+- [`host/`](host/) contains Debian VM and Proxmox host configuration/install scripts; see [`docs/host-setup.md`](docs/host-setup.md).
+- [`systemd/`](systemd/) contains user unit definitions and their installer; see the [shared systemd setup](docs/services.md#autostart-podman-compose-systemd-units-shared-pattern).
+- [`music/tools/`](music/tools/) contains workstation scripts for organizing and repairing metadata in the Storage Share Music library used by its music app; these are separate from the `music-player/` web client. [`bookorbit/tools/`](bookorbit/tools/) contains BookOrbit-specific library tools.
+- [`docs/`](docs/) is the setup and operations guide; [`monitoring/`](monitoring/) also contains the declarative monitoring configuration and host exporters.
 
 ## Quick start
 

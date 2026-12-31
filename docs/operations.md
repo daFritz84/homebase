@@ -3,6 +3,9 @@
 Day-2 tasks: keeping the stack up to date, backing up irreplaceable data, and the open roadmap.
 
 - [Stack Update Procedure](#stack-update-procedure)
+- [Backups](#backups)
+- [Update the stack](#update-the-stack)
+- [Authelia MFA recovery](#authelia-mfa-recovery)
 - [OS (Debian) updates](#os-debian-updates)
 - [Appstore as Inspiration](#appstore-as-inspiration)
 
