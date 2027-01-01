@@ -1,1 +1,24 @@
-[]
+- id: '1798835255356'
+  alias: Blinds open at tablet alarm
+  description: Opens the blinds when the tablet alarm clock time is reached.
+  triggers:
+  - trigger: time
+    at:
+      entity_id: sensor.amazon_fire_tablet_next_alarm
+  actions:
+  - action: cover.open_cover
+    metadata: {}
+    target:
+      entity_id: cover.kuche_velux_external_cover_roller_shutter
+    data: {}
+  - action: cover.open_cover
+    metadata: {}
+    target:
+      entity_id: cover.schlafzimmer_velux_external_cover_roller_shutter
+    data: {}
+  - action: cover.open_cover
+    metadata: {}
+    target:
+      area_id: wohnzimmer
+    data: {}
+  mode: single
