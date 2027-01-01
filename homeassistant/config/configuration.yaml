@@ -20,11 +20,13 @@ script: !include scripts.yaml
 # ritual applies (server → workstation → review → commit).
 scene: !include scenes.yaml
 
-# Automations domain: the UI automation editor stores automations in .storage/
-# (config entries with an `id`), NOT in automations.yaml, so UI automations load
-# via default_config WITHOUT this line. The include is parity with the stock HA
-# default config and only enables hand-written YAML automations; automations.yaml
-# stays an empty `[]` placeholder (no drift ritual — UI edits land in .storage/).
+# Automations domain: the UI automation editor writes automations.yaml (an
+# id-keyed list), NOT .storage/ — verified on 2026.12.3 (config/automation/config
+# -> EditAutomationConfigView, AUTOMATION_CONFIG_PATH = "automations.yaml"). The
+# file is UI-managed like scripts.yaml/scenes.yaml: the drift ritual applies
+# (server -> workstation -> review -> commit), and the include is required so
+# UI-created automations load (an empty `automation:` block is ignored — same
+# 2026.11 bug class as scripts/scenes).
 automation: !include automations.yaml
 
 homeassistant:

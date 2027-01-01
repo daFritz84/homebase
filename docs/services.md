@@ -2306,9 +2306,11 @@ lives in `.storage/http` (gitignored, covered by `./backup-ha-config.sh`).
   store**, loaded via `script: !include scripts.yaml` — UI edits rewrite it on
   the server, drift ritual applies), `scenes.yaml` (the **UI scene editor's
   store**, loaded via `scene: !include scenes.yaml` — same UI-managed pattern and
-  drift ritual as scripts); `automations.yaml` is an empty `[]` placeholder loaded
-  via `automation: !include automations.yaml` for parity with the stock HA default
-  config (UI automations live in `.storage/`, not this file — see below)
+  drift ritual as scripts), `automations.yaml` (the **UI automation editor's
+  store**, an `id`-keyed list loaded via `automation: !include automations.yaml`
+  — same UI-managed pattern and drift ritual as scripts; the editor saves via
+  `config/automation/config/<id>` → `EditAutomationConfigView`,
+  `AUTOMATION_CONFIG_PATH = "automations.yaml"`, verified on 2026.12.3)
 - gitignored: `.storage/` (UI-managed state: integrations, dashboards, users,
   long-lived access tokens, **and the `http:`/trusted_proxies config**) and
   `secrets.yaml` (credentials, referenced via `!secret`)
@@ -2316,15 +2318,13 @@ lives in `.storage/http` (gitignored, covered by `./backup-ha-config.sh`).
 > **YAML domains in 2026.11:** empty `automation:`/`scene:`/`script:` blocks in
 > `configuration.yaml` are silently ignored (verified 2026-11-21 on 2026.11.1:
 > zero log activity, no entities) — the domain config must come from
-> configuration.yaml, e.g. `script: !include scripts.yaml`. The UI **script** and
-> **scene** editors store their entities in `scripts.yaml` / `scenes.yaml`
-> (NOT in `.storage/`), so both files MUST be `!include`d or UI-created entities
-> are silently dropped — scripts use the mapping format (**quote the `y` key** —
-> bare `y` is a YAML 1.1 boolean and the UI serializer mangles `y:` into
-> `'true':`, silently breaking the script). The UI **automation** editor stores
-> automations in `.storage/` (config entries with an `id`), so `automations.yaml`
-> is only for hand-written YAML automations; its `!include` is parity, not a
-> requirement.
+> configuration.yaml, e.g. `script: !include scripts.yaml`. The UI **script**,
+> **scene** and **automation** editors store their entities in `scripts.yaml` /
+> `scenes.yaml` / `automations.yaml` (NOT in `.storage/`; the automation editor
+> writes an `id`-keyed list), so all three files MUST be `!include`d or
+> UI-created entities are silently dropped — scripts use the mapping format
+> (**quote the `y` key** — bare `y` is a YAML 1.1 boolean and the UI serializer
+> mangles `y:` into `'true':`, silently breaking the script).
 
 UI changes to the committed YAML files rewrite them on the server — sync the
 server files back to the workstation, review, commit, push (same ritual as
