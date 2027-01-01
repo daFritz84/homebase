@@ -1,7 +1,8 @@
 # homebase
 
-Homeserver setup centered around rootless [Podman](https://podman.io/), managed with
-systemd user units, [Cockpit](https://cockpit-project.org/) and Podman Desktop.
+Homeserver setup centered around rootless [Podman](https://podman.io/). Containers are
+defined with `podman-compose` and run as systemd user units; [Cockpit](https://cockpit-project.org/)
+and [Podman Desktop](https://podman-desktop.io/) are used for administration from the workstation.
 
 This repository contains the compose files and configuration for the services running on `homebase`.
 The full setup guide lives in [`docs/`](docs/) — this README is a quick entry point.
