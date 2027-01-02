@@ -22,3 +22,18 @@
       area_id: wohnzimmer
     data: {}
   mode: single
+- id: '1798875400027'
+  alias: Blinds close at sunset
+  description: Closes the kitchen and living-room blinds at sunset.
+  triggers:
+  - trigger: sun
+    event: sunset
+  actions:
+  - action: cover.close_cover
+    target:
+      entity_id:
+      - cover.kuche_velux_external_cover_roller_shutter
+      - cover.wohnzimmer_velux_internal_cover_venetian_blinds
+      - cover.wohnzimmer_velux_internal_cover_venetian_blinds_2
+      - cover.wohnzimmer_velux_internal_cover_venetian_blinds_3
+  mode: single
